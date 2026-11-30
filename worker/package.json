@@ -1,1 +1,9 @@
-$file:/workspace/nook-runpod-bootstrap/worker/package.json
+{
+  "name": "nook-hybrid-ui-worker",
+  "private": true,
+  "type": "module",
+  "description": "PIN-gated wake + proxy + idle-stop Worker for the private Nook hybrid trial on Runpod",
+  "scripts": {
+    "test": "node --test gpu-policy.test.js worker.pin.test.js worker.stream.test.js worker.whitescreen.test.js worker.defer-gpu.test.js"
+  }
+}

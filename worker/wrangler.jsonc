@@ -1,1 +1,27 @@
-$file:/workspace/nook-runpod-bootstrap/worker/wrangler.jsonc
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/configuration/config-schema.json",
+  "name": "hybrid-ui",
+  "main": "worker.js",
+  "account_id": "360d0c7dd7ec7b13dcbf4a8129dd83c9",
+  "compatibility_date": "2026-11-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true },
+    "logs": { "enabled": true, "invocation_logs": true }
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "ORIGIN",
+      "id": "cced3107b93544668e395675365903a4"
+    }
+  ],
+  "vars": {
+    "RUNPOD_POD_ID": "bfcqdqgp5b5q6o",
+    "IDLE_MS": "300000"
+  }
+}

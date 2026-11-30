@@ -1,1 +1,3 @@
-$file:/workspace/nook-runpod-bootstrap/worker/.gitignore
+.dev.vars
+.node-secrets/
+secrets/

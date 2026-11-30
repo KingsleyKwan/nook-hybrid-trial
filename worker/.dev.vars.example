@@ -1,1 +1,9 @@
-$file:/workspace/nook-runpod-bootstrap/worker/.dev.vars.example
+# Placeholder names only. Copy to .dev.vars and fill locally.
+# Never put real PIN, API key, or token values in the repository.
+#
+# ACCESS_PIN=
+# RUNPOD_API_KEY=
+# UPDATE_KEY=
+# XAI_API_KEY=
+# GROK_API_KEY=
+# JUPYTER_PASSWORD=
