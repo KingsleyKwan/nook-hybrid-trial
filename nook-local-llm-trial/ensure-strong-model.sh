@@ -1,0 +1,1 @@
+$file:/workspace/nook-runpod-bootstrap/nook-local-llm-trial/ensure-strong-model.sh

@@ -1,0 +1,1 @@
+$file:/workspace/nook-runpod-bootstrap/image-gen/smoke_test.sh
