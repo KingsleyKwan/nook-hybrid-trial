@@ -1,1 +1,52 @@
-$file:/workspace/nook-runpod-bootstrap/.gitignore
+# Secrets and local credentials
+secrets/
+.dev.vars
+.node-secrets/
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+*.pem
+credentials
+**/credentials
+.wrangler/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Node and caches
+node_modules/
+.cache
+.cache/
+
+# Model weights (download onto the volume, do not commit)
+*.gguf
+*.safetensors
+*.ckpt
+*.onnx
+
+# Backups
+.bak
+*.bak
+*.bak-*
+*.before
+*~
+
+# Personal screenshots (keep product UI captures; exclude marked / user phone shots)
+**/kingsley-marked-chat.png
+**/user-screenshot*.png
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+
+# Local runtime / logs if they appear later
+logs/
+*.log
+runtime/
+models/
