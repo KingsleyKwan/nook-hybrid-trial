@@ -1,0 +1,1 @@
+$file:/workspace/nook-runpod-bootstrap/worker/bundle-static-assets.mjs
