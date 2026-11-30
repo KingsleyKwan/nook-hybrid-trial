@@ -1,1 +1,26 @@
-$file:/workspace/nook-runpod-bootstrap/nook-local-llm-trial/hybrid-ui/openings/companion.json
+{
+  "id": "ward-night",
+  "title": "林晚晴 · 頂樓 VIP 病房",
+  "next_label": "下一頁",
+  "start_label": "開始傾",
+  "skip_label": "跳過開場",
+  "suggest_chips": [
+    "嗯，仲醒。",
+    "外面仲落緊雨。",
+    "你可唔可以坐低一陣？"
+  ],
+  "frames": [
+    {
+      "id": "ward-window",
+      "image": "ward-window.jpg",
+      "image_url": "/static/story-openings/companion/ward-window.jpg",
+      "caption": "夜雨拍住頂樓玻璃。病房燈偏暖，走廊再遠啲就好靜。"
+    },
+    {
+      "id": "ward-bedside",
+      "image": "ward-bedside.jpg",
+      "image_url": "/static/story-openings/companion/ward-bedside.jpg",
+      "caption": "林晚晴喺病床側停低，細聲問：「仲醒？有咩要幫手，而家講得㗎。」"
+    }
+  ]
+}

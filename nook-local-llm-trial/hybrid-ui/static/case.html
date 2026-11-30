@@ -1,1 +1,1694 @@
-$file:/workspace/nook-runpod-bootstrap/nook-local-llm-trial/hybrid-ui/static/case.html
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>海霧莊的最後練習</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #091016;
+      --sea: #12202b;
+      --panel: #172833;
+      --line: rgba(168, 198, 206, 0.22);
+      --mist: #c5d5dc;
+      --text: #e7eef2;
+      --muted: #8ea0aa;
+      --lamp: #e4b86a;
+      --lamp-dim: #a67c45;
+      --tide: #7eb8b2;
+      --user: #1c3a4a;
+      --danger: #d7a3a3;
+      --safe-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background:
+        radial-gradient(900px 420px at 50% -10%, rgba(228, 184, 106, 0.14), transparent 55%),
+        radial-gradient(700px 480px at 100% 100%, rgba(40, 90, 110, 0.28), transparent 50%),
+        var(--ink);
+      color: var(--text);
+      font: 16px/1.7 "Noto Sans HK", "Noto Sans TC", "PingFang HK", "PingFang TC",
+        "Hiragino Sans CNS", "Microsoft JhengHei", "Source Han Sans HC",
+        "Noto Sans CJK TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      color-scheme: dark;
+    }
+    body { overflow: hidden; }
+    .shell {
+      max-width: 920px;
+      margin: 0 auto;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-height: 100%;
+      max-height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 18px var(--safe-bottom);
+      gap: 10px;
+    }
+
+    .ending-note {
+      flex: 0 0 auto;
+    }
+    .stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: inherit;
+      overflow: hidden;
+    }
+    .rail-case {
+      flex: 0 0 auto;
+      min-height: 0;
+      max-height: min(26vh, 220px);
+      overflow: hidden;
+      order: 0;
+    }
+    .rail-case:not(:has(#recap:not([hidden]))) {
+      display: none;
+    }
+    .rail-cast {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: inherit;
+      order: 1;
+      min-height: 0;
+    }
+    .story {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: inherit;
+      overflow: hidden;
+      order: 2;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+      flex: 0 0 auto;
+    }
+    .kicker {
+      color: var(--lamp);
+      letter-spacing: 0.18em;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    h1 {
+      margin: 4px 0 0;
+      font-family: "Noto Serif TC", "Noto Serif CJK TC", "Songti TC", "PMingLiU",
+        "Noto Serif HK", serif;
+      font-size: clamp(22px, 2.4vw, 28px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1.35;
+    }
+    #act-title {
+      color: var(--tide);
+      font-size: 13px;
+      margin-top: 4px;
+      letter-spacing: 0.12em;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+    button.linkish, button.ghost {
+      background: transparent;
+      color: var(--lamp);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 14px;
+      letter-spacing: 0.04em;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    button.linkish:hover, button.ghost:hover {
+      border-color: var(--lamp);
+      background: rgba(228, 184, 106, 0.08);
+    }
+    button.linkish:focus-visible,
+    button.ghost:focus-visible,
+    button.solid:focus-visible,
+    .person:focus-visible {
+      outline: 2px solid var(--lamp);
+      outline-offset: 2px;
+    }
+    .still {
+      position: relative;
+      width: 100%;
+      height: clamp(148px, 24vh, 240px);
+      max-height: min(24vh, 240px);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #0d1a24;
+      flex: 0 0 auto;
+      min-height: 0;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    .still img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 42%;
+      display: block;
+    }
+    .window {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(9, 16, 28, 0.15), rgba(9, 16, 22, 0.45)),
+        linear-gradient(180deg, #1a3144 0%, #0d1c28 55%, #101820 100%);
+    }
+    .window svg { width: 100%; height: 100%; display: block; }
+    .window p {
+      position: absolute;
+      left: 16px;
+      bottom: 12px;
+      margin: 0;
+      color: var(--mist);
+      font-size: 13px;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+    }
+    .roster {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+    .person {
+      position: relative;
+      min-width: 0;
+      text-align: left;
+      background:
+        linear-gradient(180deg, rgba(28, 48, 60, 0.96), rgba(17, 32, 43, 0.94));
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 9px 11px 9px 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, background 0.15s ease;
+    }
+    .person::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 2px;
+      border-radius: 0 2px 2px 0;
+      background: rgba(126, 184, 178, 0.38);
+    }
+    .person strong {
+      display: block;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      line-height: 1.35;
+    }
+    .person span {
+      display: block;
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.45;
+      margin-top: 3px;
+    }
+    .person:hover {
+      border-color: rgba(228, 184, 106, 0.42);
+      transform: translateY(-1px);
+    }
+    .person[aria-pressed="true"] {
+      border-color: var(--lamp);
+      background:
+        linear-gradient(180deg, rgba(48, 54, 42, 0.98), rgba(24, 36, 32, 0.96));
+      box-shadow:
+        inset 0 0 0 1px rgba(228, 184, 106, 0.35),
+        0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+    .person[aria-pressed="true"]::before {
+      background: var(--lamp);
+    }
+    .notebook {
+      background: rgba(23, 40, 51, 0.78);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 0;
+      flex: 0 0 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .notebook[open] {
+      flex: 0 1 auto;
+      max-height: min(28vh, 220px);
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .notebook summary {
+      cursor: pointer;
+      color: var(--lamp);
+      padding: 8px 14px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(23, 40, 51, 0.94);
+    }
+    .notebook summary::-webkit-details-marker { display: none; }
+    .notebook summary::before {
+      content: "";
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 5px 0 5px 7px;
+      border-color: transparent transparent transparent var(--lamp);
+      transform: rotate(0deg);
+      transition: transform 0.15s ease;
+    }
+    .notebook[open] summary::before { transform: rotate(90deg); }
+    .nb-count {
+      margin-left: auto;
+      color: var(--muted);
+      letter-spacing: 0;
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .nb-count:empty { display: none; }
+    #clues, #branches { padding: 2px 14px 12px; }
+    .clue, .branch { margin: 8px 0; }
+    .clue strong, .branch strong { color: var(--mist); }
+    .muted { color: var(--muted); }
+    #log {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      padding: 8px 4px 8px;
+      scroll-padding-top: 12px;
+      scroll-padding-bottom: 8px;
+    }
+    .more {
+      display: block;
+      margin: 0 auto 8px;
+    }
+    .bubble {
+      max-width: min(100%, 680px);
+      margin: 8px 0;
+      padding: 12px 14px;
+      border-radius: 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      line-height: 1.75;
+    }
+    .bubble.user {
+      margin-left: auto;
+      background: var(--user);
+    }
+    .bubble.assistant, .bubble.scene {
+      background: rgba(18, 32, 43, 0.92);
+      border: 1px solid var(--line);
+    }
+    .bubble.scene {
+      color: var(--mist);
+      font-style: normal;
+      border-left: 2px solid rgba(228, 184, 106, 0.55);
+      background: rgba(16, 28, 38, 0.9);
+    }
+    .who {
+      display: block;
+      color: var(--lamp);
+      font-size: 12px;
+      margin-bottom: 4px;
+      font-style: normal;
+      letter-spacing: 0.08em;
+      font-weight: 650;
+    }
+    .badge { display: inline-block; margin-left: 6px; color: var(--muted); font-size: 11px; }
+    .body .prose-nar {
+      display: block;
+      color: #c5d0d6;
+      margin-bottom: 0.85em;
+    }
+    .body .prose-thought { color: #9eb0ba; font-style: normal; }
+    .body .prose-act { color: var(--tide); }
+    .body .prose-say { color: var(--text); }
+    .ending-note {
+      margin: 0;
+      color: var(--lamp);
+      font-size: 14px;
+    }
+    #recap {
+      background: rgba(18, 28, 36, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      max-height: min(26vh, 220px);
+      overflow: auto;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    #recap h2 { margin: 0 0 6px; font-size: 18px; }
+    #recap h3 { margin: 12px 0 4px; font-size: 14px; color: var(--lamp); }
+    #recap p, #recap li { margin: 4px 0; }
+    #accuse {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow: auto;
+      max-height: min(46vh, 420px);
+    }
+    #accuse h2 { margin: 0 0 8px; font-size: 16px; }
+    label { display: block; color: var(--muted); font-size: 13px; margin-top: 8px; }
+    select, textarea {
+      width: 100%;
+      margin-top: 4px;
+      background: #0e1a22;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: inherit;
+      line-height: 1.65;
+    }
+    .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+    button.solid {
+      background: var(--lamp);
+      color: #1b1408;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 650;
+      letter-spacing: 0.06em;
+      box-shadow: 0 6px 16px rgba(228, 184, 106, 0.18);
+    }
+    button.solid:hover { filter: brightness(1.05); }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .composer-dock {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 2px;
+    }
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      flex: 0 0 auto;
+    }
+    .composer textarea {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 56px;
+      max-height: 22vh;
+      resize: none;
+      margin-top: 0;
+      padding: 12px 14px;
+      line-height: 1.65;
+    }
+    .composer #send {
+      flex: 0 0 auto;
+      min-height: 44px;
+      min-width: 4.5em;
+      margin-bottom: 2px;
+    }
+    .composer-hint {
+      margin: 0 2px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      line-height: 1.4;
+    }
+    .ime-switch {
+      flex: 0 0 auto;
+      background: var(--panel);
+      color: var(--lamp);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 6px 8px;
+    }
+    .ime-switch[hidden] { display: none !important; }
+    .ime-label { display: block; font-weight: 650; }
+    .ime-hint { display: block; font-size: 10px; color: var(--muted); }
+    #statusline {
+      min-height: 0;
+      color: var(--muted);
+      font-size: 12px;
+      margin: 0;
+      flex: 0 0 auto;
+    }
+    #statusline:empty { display: none; }
+    #statusline.err { color: var(--danger); }
+    [hidden] { display: none !important; }
+    @media (max-width: 720px) {
+      .shell { padding: 10px 12px var(--safe-bottom); gap: 8px; }
+      header { align-items: flex-start; }
+      h1 { font-size: 20px; letter-spacing: 0.06em; }
+      .roster {
+        display: flex;
+        overflow-x: auto;
+        padding-bottom: 0;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .roster::-webkit-scrollbar { display: none; }
+      .person {
+        flex: 0 0 auto;
+        min-width: 132px;
+        max-width: 180px;
+      }
+      .still {
+        height: clamp(100px, 16vh, 136px);
+        max-height: min(16vh, 136px);
+      }
+    }
+    @media (max-height: 860px) {
+      .still {
+        height: clamp(132px, 20vh, 196px);
+        max-height: min(20vh, 196px);
+      }
+      .shell { gap: 8px; }
+    }
+    @media (max-height: 720px) {
+      .still {
+        height: clamp(100px, 16vh, 140px);
+        max-height: min(16vh, 140px);
+      }
+      h1 { font-size: 20px; }
+      header { padding-bottom: 6px; }
+      .shell { gap: 6px; padding-top: 10px; }
+      .person { padding: 7px 10px 7px 12px; }
+      .person::before { top: 8px; bottom: 8px; }
+      .composer textarea { min-height: 52px; padding: 10px 12px; }
+      .bubble { margin: 6px 0; padding: 10px 12px; }
+      #log { padding: 6px 4px 6px; }
+      .notebook[open] { max-height: min(22vh, 160px); }
+    }
+
+    @media (min-width: 1100px) {
+      .shell {
+        max-width: 1560px;
+        padding: 16px 24px var(--safe-bottom);
+        gap: 12px;
+      }
+      .stage {
+        display: grid;
+        grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-areas: "cast story";
+        gap: 14px 20px;
+        align-items: stretch;
+      }
+      .stage:has(#recap:not([hidden])) {
+        grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+        grid-template-areas: "cast story";
+      }
+      .rail-cast,
+      .rail-case,
+      .story {
+        order: unset;
+      }
+      .rail-cast {
+        grid-area: cast;
+        min-height: 0;
+        overflow: hidden;
+        gap: 10px;
+      }
+      .story {
+        grid-area: story;
+        min-height: 0;
+        gap: 10px;
+      }
+      .rail-case {
+        display: none;
+      }
+      .stage:has(#recap:not([hidden])) .rail-case {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-height: none;
+        overflow: hidden;
+        grid-area: case;
+      }
+      /* Mid desktop: recap sits under the cast in the left rail */
+      .stage:has(#recap:not([hidden])) {
+        grid-template-rows: minmax(0, 1fr) minmax(200px, 40%);
+        grid-template-areas:
+          "cast story"
+          "case story";
+      }
+      .roster {
+        display: flex;
+        flex-direction: column;
+        overflow: auto;
+        flex: 0 1 auto;
+        min-height: 0;
+        padding-bottom: 0;
+      }
+      .person {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        flex: 0 0 auto;
+      }
+      .notebook,
+      .notebook[open] {
+        flex: 1 1 auto;
+        max-height: none;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+      .still {
+        height: clamp(112px, 14vh, 168px);
+        max-height: 168px;
+      }
+      #log {
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      .bubble {
+        max-width: min(100%, 820px);
+      }
+      #recap {
+        flex: 1 1 auto;
+        max-height: none;
+        min-height: 0;
+        height: 100%;
+      }
+      #accuse {
+        max-height: min(40vh, 360px);
+      }
+    }
+    @media (min-width: 1320px) {
+      .stage:has(#recap:not([hidden])) {
+        grid-template-columns: minmax(220px, 270px) minmax(0, 1fr) minmax(260px, 340px);
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-areas: "cast story case";
+      }
+      .still {
+        height: clamp(120px, 15vh, 180px);
+        max-height: 180px;
+      }
+    }
+    @media (min-width: 1600px) {
+      .shell { max-width: 1760px; }
+    }
+  
+    /* Original compact story ledger. Not a third-party archive card. */
+    .ledger-panel {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(23, 40, 51, 0.96), rgba(14, 26, 34, 0.94));
+      border-radius: 12px;
+      padding: 8px 12px 10px;
+    }
+    .ledger-panel[hidden] { display: none !important; }
+    .ledger-panel h2 {
+      margin: 0 0 6px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--lamp);
+      font-weight: 600;
+      font-family: inherit;
+    }
+    .ledger-fields {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 3px 14px;
+      font-size: 12.5px;
+    }
+    .ledger-fields dt { color: var(--muted); margin: 0; font-weight: 500; }
+    .ledger-fields dd { margin: 0; color: var(--mist); word-break: break-word; }
+    .writer-pick {
+      flex: 0 0 auto;
+      min-width: 108px;
+      min-height: 52px;
+      background: var(--panel);
+      color: var(--lamp);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 12.5px;
+    }
+    .writer-pick:focus { outline: 2px solid var(--lamp); outline-offset: 2px; }
+    .chip-row-case {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 0 0 6px;
+    }
+    .chip-row-case .chip {
+      background: none; border: 1px solid var(--line); color: var(--lamp);
+      border-radius: 999px; padding: 4px 12px; cursor: pointer;
+      font: inherit; font-size: 12.5px;
+    }
+    .chip-row-case .chip.on { border-color: var(--lamp); background: rgba(228, 184, 106, 0.12); }
+    .prelude {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(5, 10, 14, 0.92);
+      flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px;
+      gap: 12px;
+    }
+    .prelude.open { display: flex; }
+    .prelude-frame {
+      width: min(920px, 100%);
+      max-height: 62vh;
+      border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--line);
+      background: #0d1a24;
+      position: relative;
+    }
+    .prelude-frame img { display: block; width: 100%; height: min(58vh, 520px); object-fit: cover; }
+    .prelude-kicker { color: var(--lamp); letter-spacing: 0.16em; font-size: 11px; }
+    .prelude-caption {
+      width: min(920px, 100%);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.7;
+      min-height: 3.4em;
+    }
+    .prelude-actions { display: flex; gap: 10px; width: min(920px, 100%); justify-content: space-between; align-items: center; }
+    .img-quiet { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <div class="kicker">原創閉室推理 · 全齡向</div>
+        <h1 id="case-title">海霧莊的最後練習</h1>
+        <div id="act-title">暴雨叩門</div>
+      </div>
+      <button type="button" class="linkish" id="reset">開新對話</button>
+    </header>
+
+    <p id="ending-note" class="ending-note" hidden></p>
+
+    <div class="stage">
+      <aside class="rail rail-cast" aria-label="人物同線索">
+        <div class="roster" id="roster"></div>
+    <details class="notebook" id="notebook">
+      <summary><span class="nb-title">線索簿</span><span class="nb-count" id="clue-count"></span></summary>
+      <div id="clues"></div>
+      <div id="branches"></div>
+    </details>
+      </aside>
+
+      <div class="story">
+    <div class="still" id="still">
+      <img id="still-img" alt="海霧莊而家呢一幕" hidden />
+      <div class="window" id="still-ph">
+        <svg viewBox="0 0 1200 800" role="img" aria-label="雨夜窗前">
+          <rect width="1200" height="800" fill="#102433" />
+          <rect x="80" y="70" width="1040" height="620" rx="8" fill="#163246" stroke="#d7e4ea" stroke-opacity="0.35" />
+          <line x1="600" y1="70" x2="600" y2="690" stroke="#d7e4ea" stroke-opacity="0.35" />
+          <line x1="80" y1="380" x2="1120" y2="380" stroke="#d7e4ea" stroke-opacity="0.35" />
+          <path d="M90 250 C 180 230, 260 270, 360 240" fill="none" stroke="#9fd0c8" stroke-opacity="0.35" />
+          <path d="M140 180 L 148 250" stroke="#c5d5dc" stroke-opacity="0.45" />
+          <path d="M220 140 L 228 230" stroke="#c5d5dc" stroke-opacity="0.4" />
+          <path d="M340 160 L 350 260" stroke="#c5d5dc" stroke-opacity="0.35" />
+          <path d="M760 150 L 772 270" stroke="#c5d5dc" stroke-opacity="0.4" />
+          <path d="M880 180 L 890 280" stroke="#c5d5dc" stroke-opacity="0.35" />
+          <path d="M980 140 L 992 250" stroke="#c5d5dc" stroke-opacity="0.4" />
+          <circle cx="180" cy="560" r="26" fill="#e4b86a" fill-opacity="0.85" />
+          <circle cx="180" cy="560" r="70" fill="#e4b86a" fill-opacity="0.12" />
+          <rect x="150" y="600" width="60" height="18" rx="3" fill="#6a4a28" />
+        </svg>
+        <p>雨打緊窗。圖準備好就會換上。</p>
+      </div>
+    </div>
+    <p class="img-quiet" id="img-quiet" hidden></p>
+    <aside class="ledger-panel" id="ledger-panel" aria-label="查案手記">
+      <h2 id="ledger-title">查案手記</h2>
+      <dl class="ledger-fields" id="ledger-fields"></dl>
+    </aside>
+
+        <div id="log"></div>
+
+    <section id="accuse" hidden>
+      <h2>提出推論</h2>
+      <label>你認為係邊個
+        <select id="culprit"></select>
+      </label>
+      <label>來龍去脈
+        <textarea id="explanation" rows="4" placeholder="用自己嘅話講件事點樣發生"></textarea>
+      </label>
+      <div class="row">
+        <button type="button" class="ghost" id="accuse-cancel">取消</button>
+        <button type="button" class="solid" id="accuse-send">提交推論</button>
+      </div>
+    </section>
+
+        <p id="statusline"></p>
+    <div class="chip-row-case">
+      <button type="button" class="chip on" id="btn-auto" aria-pressed="true" title="每一輪回覆後自動出新場面，會多用 GPU">自動出圖 開</button>
+    </div>
+    <div class="composer-dock">
+      <form class="composer" id="form">
+        <button type="button" id="ime-switch" class="ime-switch" hidden title="切換輸入法：速成、英文、倉頡" aria-label="切換輸入法">
+          <span class="ime-label">速成</span>
+          <span class="ime-hint">切換</span>
+        </button>
+        <label class="sr-only" for="writer-pick" style="position:absolute;left:-9999px">揀主筆</label>
+        <select id="writer-pick" class="writer-pick" title="揀邊個 AI 寫呢一輪" aria-label="揀主筆">
+          <option value="grok" selected>Grok 主筆</option>
+          <option value="local">本機 7B</option>
+        </select>
+        <textarea id="input" rows="2" placeholder="用廣東話問你揀咗嘅人……" autocomplete="off"></textarea>
+        <button type="button" class="ghost" id="accuse-open" hidden>提出推論</button>
+        <button type="submit" class="solid" id="send">送出</button>
+      </form>
+      <p class="composer-hint">Enter 送出，Shift+Enter 換行</p>
+    </div>
+      </div>
+
+      <aside class="rail rail-case" aria-label="案件回顧">
+    <section id="recap" hidden>
+      <h2>劇情回顧</h2>
+      <p id="recap-intro"></p>
+      <h3>兇手</h3>
+      <p id="recap-culprit"></p>
+      <h3>手法</h3>
+      <p id="recap-method"></p>
+      <h3>動機</h3>
+      <p id="recap-motive"></p>
+      <h3>時間線</h3>
+      <ul id="recap-timeline"></ul>
+      <h3>搵到嘅線索</h3>
+      <div id="recap-found"></div>
+      <h3>未搵到嘅線索</h3>
+      <div id="recap-missed"></div>
+      <h3>走過嘅支線</h3>
+      <div id="recap-branches"></div>
+      <div class="row">
+        <button type="button" class="ghost" id="back-chat">睇返劇情</button>
+      </div>
+    </section>
+      </aside>
+    </div>
+  </div>
+  <div class="prelude" id="prelude" hidden>
+    <div class="prelude-kicker" id="prelude-kicker">開場</div>
+    <div class="prelude-frame"><img id="prelude-img" alt="開場畫面" /></div>
+    <p class="prelude-caption" id="prelude-caption"></p>
+    <div class="prelude-actions">
+      <button type="button" class="ghost" id="prelude-skip">略過開場</button>
+      <button type="button" class="solid" id="prelude-next">下一頁</button>
+    </div>
+  </div>
+  <script>
+    const titleEl = document.getElementById("case-title");
+    const actEl = document.getElementById("act-title");
+    const log = document.getElementById("log");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const send = document.getElementById("send");
+    const statusline = document.getElementById("statusline");
+    const roster = document.getElementById("roster");
+    const cluesEl = document.getElementById("clues");
+    const branchesEl = document.getElementById("branches");
+    const accuseOpen = document.getElementById("accuse-open");
+    const accusePanel = document.getElementById("accuse");
+    const culpritSelect = document.getElementById("culprit");
+    const explanation = document.getElementById("explanation");
+    const recap = document.getElementById("recap");
+    const endingNote = document.getElementById("ending-note");
+    const stillImg = document.getElementById("still-img");
+    const stillPh = document.getElementById("still-ph");
+    const imeBtn = document.getElementById("ime-switch");
+    const imeLabel = imeBtn.querySelector(".ime-label");
+
+    const PAGE = 8;
+    let busy = false;
+    let state = null;
+    let messages = [];
+    let shown = PAGE;
+    let sig = "";
+    let stillPlaceholder = true;
+    let recapLoaded = false;
+    let autoImageOn = true;
+    let preludeBusy = false;
+
+    async function readSSE(response, onEvent) {
+      const reader = response.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) >= 0) {
+          const raw = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          let event = "message";
+          const dataLines = [];
+          raw.split("\n").forEach((line) => {
+            if (line.startsWith("event:")) event = line.slice(6).trim();
+            else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+          });
+          const dataRaw = dataLines.join("\n");
+          let data = {};
+          if (dataRaw) {
+            try { data = JSON.parse(dataRaw); } catch (e) { data = { text: dataRaw }; }
+          }
+          onEvent(event, data);
+        }
+      }
+    }
+
+    async function queueMomentStill() {
+      if (!autoImageOn) return;
+      try {
+        const r = await fetch("/api/case/still", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}"
+        });
+        const info = await r.json().catch(() => ({}));
+        applyStill(info);
+        if (info && info.message) setStatus(info.message);
+      } catch (e) { /* keep previous still */ }
+    }
+
+    async function finishOpening() {
+      const prelude = document.getElementById("prelude");
+      prelude.classList.remove("open");
+      prelude.hidden = true;
+      preludeBusy = false;
+      try {
+        await fetch("/api/case/opening-done", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}"
+        });
+      } catch (e) { /* ignore */ }
+    }
+
+    function playIllustratedOpening(opening) {
+      if (!opening || !opening.frames || !opening.frames.length) return;
+      const prelude = document.getElementById("prelude");
+      const img = document.getElementById("prelude-img");
+      const cap = document.getElementById("prelude-caption");
+      const nextBtn = document.getElementById("prelude-next");
+      const skipBtn = document.getElementById("prelude-skip");
+      const kicker = document.getElementById("prelude-kicker");
+      const frames = opening.frames;
+      let i = 0;
+      preludeBusy = true;
+      if (kicker) kicker.textContent = opening.title || "開場";
+      if (skipBtn) skipBtn.textContent = opening.skip_label || "略過開場";
+      function show() {
+        const frame = frames[i];
+        if (frame.image_url) {
+          img.hidden = false;
+          img.src = frame.image_url;
+        } else {
+          img.hidden = true;
+        }
+        cap.textContent = frame.caption || "";
+        nextBtn.textContent = (i >= frames.length - 1) ? (opening.start_label || "開始傾") : (opening.next_label || "下一頁");
+      }
+      nextBtn.onclick = () => {
+        if (i >= frames.length - 1) finishOpening();
+        else { i += 1; show(); }
+      };
+      skipBtn.onclick = () => finishOpening();
+      show();
+      prelude.hidden = false;
+      prelude.classList.add("open");
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function hideLeakedState(text) {
+      if (!text) return "";
+      return String(text)
+        .replace(/<nook_case>[\s\S]*?<\/nook_case>/gi, "")
+        .replace(/<nook_case>[\s\S]*$/gi, "")
+        .replace(/<nook_state>[\s\S]*?<\/nook_state>/gi, "")
+        .replace(/<nook_state>[\s\S]*$/gi, "")
+        .replace(/<nook_memory>[\s\S]*?<\/nook_memory>/gi, "")
+        .replace(/<nook_memory>[\s\S]*$/gi, "")
+        .replace(/<nook_status>[\s\S]*?<\/nook_status>/gi, "")
+        .replace(/<nook_status>[\s\S]*$/gi, "")
+        .trim();
+    }
+
+    function stripDanglingProseTags(text) {
+      return String(text || "").replace(/\{\/?(nar|thought|act)\}/gi, "");
+    }
+
+    function renderBody(text) {
+      const raw = hideLeakedState(text);
+      if (!/\{(nar|thought|act)\}/i.test(raw)) return escapeHtml(raw);
+      const re = /\{(nar|thought|act)\}([\s\S]*?)\{\/\1\}|「([^」]*)」/gi;
+      let html = "";
+      let last = 0;
+      let m;
+      const cls = { nar: "prose-nar", thought: "prose-thought", act: "prose-act" };
+      while ((m = re.exec(raw))) {
+        html += escapeHtml(stripDanglingProseTags(raw.slice(last, m.index)));
+        if (m[1]) {
+          html += '<span class="' + (cls[String(m[1]).toLowerCase()] || "prose-nar") + '">' +
+            escapeHtml(m[2] || "") + "</span>";
+        } else {
+          html += '<span class="prose-say">「' + escapeHtml(m[3] || "") + "」</span>";
+        }
+        last = m.index + m[0].length;
+      }
+      html += escapeHtml(stripDanglingProseTags(raw.slice(last)));
+      return html.replace(/\{\/?(nar|thought|act)\}/gi, "");
+    }
+
+    function setStatus(text, isErr) {
+      statusline.textContent = text || "";
+      statusline.classList.toggle("err", !!isErr);
+    }
+
+    function goLogin() {
+      location.replace("/login?next=/case");
+    }
+
+
+
+    async function reloginIfNeeded() {
+      let pin = "";
+      try { pin = sessionStorage.getItem("nook_ui_pin") || ""; } catch (e) {}
+      if (!pin) return;
+      try {
+        await fetch("/api/login", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({ pin })
+        });
+      } catch (e) {}
+    }
+
+    function gpuStatusText(data) {
+      if (!data) return "";
+      if (data.message) return data.message;
+      const key = data.phase || data.status || "";
+      const copy = {
+        starting: "顯示卡開緊……",
+        queued: "顯示卡開緊……",
+        booting: "顯示卡開緊，服務啟動中……",
+        generating: "出緊圖……",
+        running: "出緊圖……",
+        no_capacity: "而家開唔到顯示卡。用 Grok 主筆仍然可以傾計。",
+        error: "顯示卡開機遇到問題。用 Grok 主筆仍然可以傾計。",
+        deferred: "而家用緊 Grok 主筆，未開顯示卡。"
+      };
+      return copy[key] || "";
+    }
+
+    function isGpuPending(data) {
+      if (!data) return false;
+      if (data.gpu_starting || data.pending) return true;
+      const st = String(data.status || data.phase || "");
+      return st === "queued" || st === "starting" || st === "booting" || st === "running" || st === "generating";
+    }
+
+    async function pollGenericJob(jobId, onTick) {
+      const started = Date.now();
+      const url = "/api/jobs/" + jobId;
+      while (Date.now() - started < 240000) {
+        const r = await fetch(url, { headers: { accept: "application/json" }, cache: "no-store" });
+        const data = await readJson(r);
+        if (onTick) onTick(data);
+        if (!data || data.ok === false) return data;
+        if (data.status === "done" || data.status === "error" || data.status === "unavailable" || data.status === "blocked" || data.status === "no_capacity" || data.status === "retry" || data.retry) {
+          return data;
+        }
+        await new Promise((res) => setTimeout(res, 2000));
+      }
+      return { ok: false, status: "error", error: "等顯示卡逾時，請再試一次。傾計仍然可用。" };
+    }
+
+    let gpuStartPending = false;
+
+    async function notifyWriter(writer) {
+      try {
+        const r = await fetch("/api/writer", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({ writer: writer || "grok" })
+        });
+        return await r.json().catch(() => ({}));
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function markGpuStart(data) {
+      if (!data) return;
+      const phase = String(data.phase || data.status || "");
+      if (phase === "no_capacity" || phase === "error" || phase === "ready" || phase === "done" || data.ready === true) {
+        gpuStartPending = false;
+        return;
+      }
+      if (data.gpu_starting || data.pending || data.job_id || isGpuPending(data)) {
+        gpuStartPending = true;
+      }
+    }
+
+    async function followGpuStart(data) {
+      markGpuStart(data);
+      const msg = gpuStatusText(data);
+      if (msg) setStatus(msg);
+      if (data && (data.gpu_starting || data.pending) && data.job_id) {
+        const done = await pollGenericJob(data.job_id, (d) => {
+          const tick = gpuStatusText(d);
+          if (tick) setStatus(tick);
+        });
+        markGpuStart(done);
+        const doneMsg = (done && (gpuStatusText(done) || done.error || done.message)) || "";
+        if (doneMsg) setStatus(doneMsg, done && (done.status === "no_capacity" || done.status === "error" || done.ok === false));
+        return done;
+      }
+      return data;
+    }
+
+    async function readJson(r) {
+      if (r.status === 401) {
+        goLogin();
+        return null;
+      }
+      return r.json().catch(() => ({}));
+    }
+
+    function scrollLog() {
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function renderLog() {
+      log.innerHTML = "";
+      const list = messages;
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "bubble scene";
+        empty.textContent = "雨夜嘅海霧莊好靜。揀一個人，用廣東話問佢。";
+        log.appendChild(empty);
+        return;
+      }
+      const start = Math.max(0, list.length - shown);
+      if (start > 0) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "ghost more";
+        more.textContent = "顯示更多";
+        more.addEventListener("click", () => {
+          shown += PAGE;
+          renderLog();
+        });
+        log.appendChild(more);
+      }
+      for (let i = start; i < list.length; i++) {
+        const item = list[i];
+        const div = document.createElement("div");
+        const role = item.role === "user" ? "user" : (item.role === "scene" ? "scene" : "assistant");
+        div.className = "bubble " + role;
+        if (role === "user") {
+          div.textContent = item.text || "";
+        } else {
+          let html = "";
+          if (item.name) html += '<span class="who">' + escapeHtml(item.name) + "</span>";
+          html += '<div class="body">' + renderBody(item.text || "") + "</div>";
+          if (item.badge && item.badge.label) {
+            html += '<span class="badge">' + escapeHtml(item.badge.label) + "</span>";
+          }
+          div.innerHTML = html;
+        }
+        log.appendChild(div);
+      }
+      scrollLog();
+    }
+
+    function renderRoster(next) {
+      const people = (next.case && next.case.characters) || [];
+      roster.innerHTML = "";
+      culpritSelect.innerHTML = "";
+      for (const person of people) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "person";
+        btn.setAttribute("aria-pressed", next.talking_to === person.id ? "true" : "false");
+        btn.innerHTML = "<strong>" + escapeHtml(person.name || "") + "</strong><span>" +
+          escapeHtml(person.role || "") + "</span>";
+        btn.addEventListener("click", () => talkTo(person.id));
+        roster.appendChild(btn);
+        const opt = document.createElement("option");
+        opt.value = person.id;
+        opt.textContent = person.name || person.id;
+        culpritSelect.appendChild(opt);
+      }
+    }
+
+    function renderClues(next) {
+      const clues = next.clues || [];
+      const countEl = document.getElementById("clue-count");
+      if (countEl) countEl.textContent = clues.length ? String(clues.length) : "";
+      if (!clues.length) {
+        cluesEl.innerHTML = '<p class="muted">未有線索。同人傾偈，或者觀察現場。</p>';
+      } else {
+        cluesEl.innerHTML = clues.map((clue) =>
+          '<div class="clue"><strong>' + escapeHtml(clue.name || "") + "</strong><div>" +
+          escapeHtml(clue.detail || "") + "</div></div>"
+        ).join("");
+      }
+      const branches = next.branches || [];
+      if (!branches.length) {
+        branchesEl.innerHTML = "";
+      } else {
+        branchesEl.innerHTML = "<h3>走過嘅支線</h3>" + branches.map((br) =>
+          '<div class="branch"><strong>' + escapeHtml(br.title || "") + "</strong><div>" +
+          escapeHtml(br.note || "") + "</div></div>"
+        ).join("");
+      }
+    }
+
+    function renderLedger(panel) {
+      const box = document.getElementById("ledger-panel");
+      const title = document.getElementById("ledger-title");
+      const fields = document.getElementById("ledger-fields");
+      if (!box || !fields) return;
+      if (!panel || !Array.isArray(panel.fields) || !panel.fields.length) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      if (title) title.textContent = panel.title || "查案手記";
+      fields.innerHTML = panel.fields.map((f) =>
+        "<dt>" + escapeHtml(f.label || "") + "</dt><dd>" + escapeHtml(f.value || "") + "</dd>"
+      ).join("");
+    }
+
+    function applyAutoChip() {
+      const btn = document.getElementById("btn-auto");
+      if (!btn) return;
+      btn.classList.toggle("on", autoImageOn);
+      btn.setAttribute("aria-pressed", autoImageOn ? "true" : "false");
+      btn.textContent = autoImageOn ? "自動出圖 開" : "自動出圖 關";
+    }
+
+    function applyState(next) {
+      if (!next) return;
+      state = next;
+      titleEl.textContent = (next.case && next.case.title) || "海霧莊的最後練習";
+      actEl.textContent = next.act_title || "";
+      document.title = titleEl.textContent;
+      renderRoster(next);
+      renderClues(next);
+      renderLedger(next.story_status);
+      if (typeof next.auto_image === "boolean") {
+        autoImageOn = next.auto_image;
+        applyAutoChip();
+      }
+      const canAccuse = !!(next.allow_accuse && !next.ended);
+      accuseOpen.hidden = !canAccuse;
+      if (!canAccuse) accusePanel.hidden = true;
+      if (next.ended) loadRecap();
+      else {
+        recap.hidden = true;
+        endingNote.hidden = true;
+        recapLoaded = false;
+      }
+    }
+
+    function stateSig(next) {
+      const clueIds = (next.clues || []).map((c) => c.id).join(",");
+      return [next.act_id, next.ended, next.cleared, next.talking_to, clueIds, next.allow_accuse].join("|");
+    }
+
+    function applyStill(info) {
+      const quiet = document.getElementById("img-quiet");
+      if (quiet) {
+        if (info && info.message) {
+          quiet.hidden = false;
+          quiet.textContent = info.message;
+        } else if (info && info.status === "ready") {
+          quiet.hidden = true;
+          quiet.textContent = "";
+        }
+      }
+      const readyUrl = (info && info.status === "ready" && !info.placeholder && info.image_url) ? info.image_url : null;
+      const keepUrl = (info && info.image_url && (info.kept_previous || info.status !== "ready")) ? info.image_url : null;
+      const url = readyUrl || keepUrl;
+      if (url) {
+        stillImg.hidden = false;
+        if (!stillImg.src || stillImg.src.indexOf(url.split("?")[0]) === -1) stillImg.src = url;
+        stillPh.hidden = true;
+        stillPlaceholder = !readyUrl;
+      } else if (!stillImg.getAttribute("src") || stillImg.hidden) {
+        stillPlaceholder = true;
+        stillImg.hidden = true;
+        stillImg.removeAttribute("src");
+        stillPh.hidden = false;
+      } else {
+        stillPlaceholder = true;
+      }
+    }
+
+    stillImg.addEventListener("error", () => {
+      stillPlaceholder = true;
+      stillImg.hidden = true;
+      stillPh.hidden = false;
+    });
+
+    async function loadHistory() {
+      const r = await fetch("/api/history", { cache: "no-store" });
+      if (r.status === 404) {
+        location.replace("/");
+        return;
+      }
+      const data = await readJson(r);
+      if (!data) return;
+      messages = Array.isArray(data.messages) ? data.messages : [];
+      renderLog();
+    }
+
+    async function loadCase(opts) {
+      const r = await fetch("/api/case", { cache: "no-store" });
+      if (r.status === 404) {
+        location.replace("/");
+        return null;
+      }
+      const data = await readJson(r);
+      if (!data) return null;
+      const nextSig = stateSig(data);
+      const changed = nextSig !== sig;
+      sig = nextSig;
+      applyState(data);
+      if (changed || (opts && opts.forceHistory)) await loadHistory();
+      return data;
+    }
+
+    async function refreshStill() {
+      const r = await fetch("/api/case/still", { cache: "no-store" });
+      if (r.status === 401) {
+        goLogin();
+        return;
+      }
+      if (!r.ok) return;
+      applyStill(await r.json().catch(() => ({})));
+    }
+
+    async function talkTo(characterId) {
+      if (busy || (state && state.ended)) return;
+      busy = true;
+      setStatus("對方喺度聽……");
+      try {
+        const r = await fetch("/api/case/talk", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ character_id: characterId })
+        });
+        const data = await readJson(r);
+        if (!data) return;
+        if (!r.ok || data.ok === false) {
+          setStatus(data.error || "而家傾唔到。", true);
+          return;
+        }
+        if (data.state) {
+          sig = stateSig(data.state);
+          applyState(data.state);
+        }
+        if (data.still) applyStill(data.still);
+        await loadHistory();
+        setStatus("");
+        input.focus();
+      } catch (e) {
+        setStatus("連唔到伺服器", true);
+      } finally {
+        busy = false;
+      }
+    }
+
+    function fillRecap(data) {
+      endingNote.hidden = false;
+      endingNote.textContent = data.cleared ? "你破咗呢宗案。" : "呢宗案未破。下面仍然係完整劇情。";
+      document.getElementById("recap-intro").textContent = data.intro || "";
+      document.getElementById("recap-culprit").textContent = data.culprit || "";
+      document.getElementById("recap-method").textContent = data.method || "";
+      document.getElementById("recap-motive").textContent = data.motive || "";
+      const timeline = document.getElementById("recap-timeline");
+      timeline.innerHTML = "";
+      for (const line of data.timeline || []) {
+        const li = document.createElement("li");
+        li.textContent = line;
+        timeline.appendChild(li);
+      }
+      const found = [];
+      const missed = [];
+      for (const clue of data.clues || []) {
+        (clue.found ? found : missed).push(clue);
+      }
+      const block = (list) => list.length
+        ? list.map((clue) => "<div class=\"clue\"><strong>" + escapeHtml(clue.name || "") +
+            "</strong><div>" + escapeHtml(clue.detail || "") + "</div></div>").join("")
+        : '<p class="muted">冇有。</p>';
+      document.getElementById("recap-found").innerHTML = block(found);
+      document.getElementById("recap-missed").innerHTML = block(missed);
+      const taken = (data.branches || []).filter((br) => br.taken);
+      document.getElementById("recap-branches").innerHTML = taken.length
+        ? taken.map((br) => "<div class=\"branch\"><strong>" + escapeHtml(br.title || "") +
+            "</strong><div>" + escapeHtml(br.note || "") + "</div></div>").join("")
+        : '<p class="muted">未有走過支線。</p>';
+      recap.hidden = false;
+    }
+
+    async function loadRecap() {
+      if (recapLoaded) return;
+      const r = await fetch("/api/case/recap", { cache: "no-store" });
+      if (r.status === 403) return;
+      const data = await readJson(r);
+      if (!data || data.ok === false) return;
+      recapLoaded = true;
+      fillRecap(data);
+    }
+
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (busy || preludeBusy) return;
+      const text = input.value.trim();
+      if (!text) return;
+      busy = true;
+      send.disabled = true;
+      input.value = "";
+      messages = messages.concat([{ role: "user", text: text }]);
+      const pending = { role: "assistant", text: "", name: "", badge: null };
+      messages = messages.concat([pending]);
+      renderLog();
+      setStatus("對緊稿……");
+      const writer = (document.getElementById("writer-pick") || {}).value || "grok";
+      try {
+        if (writer === "local") await reloginIfNeeded();
+        const r = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json", "accept": "text/event-stream" },
+          body: JSON.stringify({ message: text, writer: writer, stream: true })
+        });
+        const ct = (r.headers.get("content-type") || "").toLowerCase();
+        if (!ct.includes("text/event-stream")) {
+          const data = await readJson(r);
+          if (!data) return;
+          if (data && (data.gpu_starting || data.pending) && data.job_id) {
+            const msg = gpuStatusText(data) || "顯示卡開緊……";
+            pending.text = msg;
+            renderLog();
+            setStatus(msg);
+            let done = await pollGenericJob(data.job_id, (d) => {
+              const t = gpuStatusText(d) || "";
+              if (t) { pending.text = t; renderLog(); setStatus(t); }
+              if (d && d.text && d.status === "done") pending.text = d.text;
+            });
+            if (done && (done.retry || done.status === "retry")) {
+              await reloginIfNeeded();
+              const retryRes = await fetch("/api/chat", {
+                method: "POST",
+                headers: { "content-type": "application/json", "accept": "text/event-stream" },
+                body: JSON.stringify({ message: text, writer: writer, stream: true })
+              });
+              done = await readJson(retryRes);
+            }
+            if (done && done.status === "done") {
+              pending.text = done.text || pending.text || "";
+              pending.badge = done.badge || pending.badge;
+              if (done.case_state) {
+                sig = stateSig(done.case_state);
+                applyState(done.case_state);
+              }
+              if (done.still) applyStill(done.still);
+              await loadHistory();
+              setStatus("");
+              if (autoImageOn) queueMomentStill();
+              return;
+            }
+            setStatus((done && (done.error || done.message)) || "本機 7B 而家用唔到，可改用 Grok 主筆。", true);
+            return;
+          }
+          if (!r.ok || data.ok === false) {
+            setStatus(data.error || "而家答唔到。", true);
+            return;
+          }
+          pending.text = data.text || "";
+          pending.badge = data.badge || null;
+          if (data.case_state) {
+            sig = stateSig(data.case_state);
+            applyState(data.case_state);
+          }
+          if (data.still) applyStill(data.still);
+          await loadHistory();
+          setStatus("");
+          if (autoImageOn) queueMomentStill();
+          return;
+        }
+        if (!r.ok) {
+          setStatus("而家答唔到。", true);
+          return;
+        }
+        await readSSE(r, (event, data) => {
+          if (event === "status" && data && data.text) setStatus(data.text);
+          if (event === "delta" && data && data.text) {
+            pending.text = (pending.text || "") + data.text;
+            renderLog();
+          }
+          if (event === "story_status") renderLedger(data);
+          if (event === "still") applyStill(data);
+          if (event === "done") {
+            if (data && data.text) pending.text = data.text;
+            if (data && data.badge) pending.badge = data.badge;
+            if (data && data.case_state) {
+              sig = stateSig(data.case_state);
+              applyState(data.case_state);
+            }
+            if (data && data.still) applyStill(data.still);
+            if (data && data.story_status) renderLedger(data.story_status);
+            renderLog();
+            setStatus((data && data.still && data.still.message) || "");
+          }
+          if (event === "error") setStatus((data && data.error) || "而家答唔到。", true);
+        });
+        if (autoImageOn) queueMomentStill();
+      } catch (e) {
+        setStatus("連唔到伺服器", true);
+      } finally {
+        busy = false;
+        send.disabled = false;
+        input.focus();
+      }
+    });
+
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    accuseOpen.addEventListener("click", () => {
+      accusePanel.hidden = false;
+      explanation.focus();
+    });
+    document.getElementById("accuse-cancel").addEventListener("click", () => {
+      accusePanel.hidden = true;
+    });
+    document.getElementById("accuse-send").addEventListener("click", async () => {
+      if (busy) return;
+      const culpritId = culpritSelect.value;
+      const text = explanation.value.trim();
+      if (!culpritId) {
+        setStatus("請先揀一個人。", true);
+        return;
+      }
+      if (!text) {
+        setStatus("請寫低來龍去脈。", true);
+        return;
+      }
+      busy = true;
+      setStatus("推論處理緊……");
+      try {
+        const r = await fetch("/api/case/accuse", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ culprit_id: culpritId, explanation: text })
+        });
+        const data = await readJson(r);
+        if (!data) return;
+        if (!r.ok || data.ok === false) {
+          setStatus(data.error || "而家未能提出推論。", true);
+          return;
+        }
+        accusePanel.hidden = true;
+        explanation.value = "";
+        if (data.state) {
+          sig = stateSig(data.state);
+          applyState(data.state);
+        }
+        if (data.still) applyStill(data.still);
+        await loadHistory();
+        await loadRecap();
+        setStatus("");
+      } catch (e) {
+        setStatus("連唔到伺服器", true);
+      } finally {
+        busy = false;
+      }
+    });
+
+    document.getElementById("back-chat").addEventListener("click", () => {
+      log.scrollIntoView({ block: "start", behavior: "smooth" });
+      scrollLog();
+    });
+
+    document.getElementById("reset").addEventListener("click", async () => {
+      if (busy) return;
+      if (!window.confirm("確定開新對話？呢個戶口嘅案件會歸檔，再由第一幕開始。")) return;
+      busy = true;
+      try {
+        const r = await fetch("/api/reset", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}"
+        });
+        const data = await readJson(r);
+        if (!data) return;
+        if (!r.ok || data.ok === false) {
+          setStatus(data.error || "而家開唔到新對話。", true);
+          return;
+        }
+        shown = PAGE;
+        recapLoaded = false;
+        recap.hidden = true;
+        endingNote.hidden = true;
+        accusePanel.hidden = true;
+        if (data.state) {
+          sig = stateSig(data.state);
+          applyState(data.state);
+        }
+        if (data.still) applyStill(data.still);
+        await loadHistory();
+        setStatus("已開新對話。");
+        const opening = (data.state && data.state.illustrated_opening) || data.illustrated_opening;
+        if (opening) playIllustratedOpening(opening);
+      } catch (e) {
+        setStatus("連唔到伺服器", true);
+      } finally {
+        busy = false;
+      }
+    });
+
+    function isRemotePhone() {
+      const host = (location.hostname || "").toLowerCase();
+      return host.endsWith(".trycloudflare.com") ||
+        (host !== "127.0.0.1" && host !== "localhost" && host !== "::1");
+    }
+
+    async function refreshIme() {
+      if (isRemotePhone()) {
+        imeBtn.hidden = true;
+        return;
+      }
+      try {
+        const r = await fetch("/api/ime");
+        const data = await r.json().catch(() => ({}));
+        if (data && data.ok && data.label) {
+          imeLabel.textContent = data.label;
+          imeBtn.hidden = false;
+        } else {
+          imeBtn.hidden = true;
+        }
+      } catch (e) {
+        imeBtn.hidden = true;
+      }
+    }
+
+    imeBtn.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      try {
+        const r = await fetch("/api/ime", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ cycle: true })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (data && data.label) imeLabel.textContent = data.label;
+      } catch (e) { /* keep the last label */ }
+      input.focus();
+    });
+
+    setInterval(() => {
+      if (busy) return;
+      loadCase().catch(() => {});
+    }, 15000);
+    setInterval(() => {
+      if (!stillPlaceholder) return;
+      refreshStill().catch(() => {});
+    }, 3000);
+
+    const writerPick = document.getElementById("writer-pick");
+    if (writerPick) {
+      writerPick.addEventListener("change", async () => {
+        const writer = writerPick.value || "grok";
+        if (writer === "local") await reloginIfNeeded();
+        const data = await notifyWriter(writer);
+        if (writer === "local") {
+          setStatus(gpuStatusText(data) || "顯示卡開緊……");
+          await followGpuStart(data);
+        } else {
+          gpuStartPending = false;
+          const msg = gpuStatusText(data);
+          if (msg) setStatus(msg);
+        }
+      });
+    }
+    const btnAuto = document.getElementById("btn-auto");
+    if (btnAuto) {
+      btnAuto.addEventListener("click", async () => {
+        autoImageOn = !autoImageOn;
+        applyAutoChip();
+        try {
+          await fetch("/api/case/auto-image", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ auto_image: autoImageOn })
+          });
+        } catch (e) { /* keep local toggle */ }
+      });
+    }
+
+    loadCase({ forceHistory: true }).then((data) => {
+      refreshStill();
+      if (data && data.illustrated_opening) playIllustratedOpening(data.illustrated_opening);
+    }).catch(() => {
+      setStatus("連唔到伺服器", true);
+    });
+    refreshIme();
+  </script>
+</body>
+</html>

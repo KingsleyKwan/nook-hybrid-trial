@@ -1,1 +1,1 @@
-$file:/workspace/nook-runpod-bootstrap/nook-local-llm-trial/prompts/02_fluency_user.txt
+（夜燈好暗。我拉開口窗帘一條縫，坐返喺病床邊，輕聲講：「晚晴，你仲未瞓？我帶咗熱茶過嚟。」）

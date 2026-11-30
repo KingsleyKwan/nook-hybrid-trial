@@ -1,1 +1,369 @@
-$file:/workspace/nook-runpod-bootstrap/nook-local-llm-trial/hybrid-ui/cases/sea-mist-inn/case.json
+{
+  "id": "sea-mist-inn",
+  "title": "海霧莊的最後練習",
+  "subtitle": "原創閉室推理 · 示範用 · 全齡向（非官方柯南案件）",
+  "language": "zh-Hant",
+  "rating": "sfw",
+  "nsfw": false,
+  "player": {
+    "id": "player",
+    "name": "柯南",
+    "role": "被請來幫忙嘅少年偵探",
+    "addressed_as": [
+      "柯南",
+      "小偵探",
+      "偵探"
+    ],
+    "appearance_prompt": "original boy detective, about 16-17 years old, short black hair, thin metal-frame glasses, navy windbreaker over a white shirt, dark trousers, not a formal suit, no bowtie, no official licensed character costume, distinct original face, SFW, anime style"
+  },
+  "setting": {
+    "place": "臨海旅店「海霧莊」，懸崖邊，暴雨之夜",
+    "time": "慈善音樂會前一晚，約晚上九時過後",
+    "tone": "認真但唔血腥、唔情色。死者已被移走，只保留現場同證詞。對白用香港粵語，旁白用書面粵語或簡潔敘述。"
+  },
+  "victim": {
+    "id": "pei_shenyan",
+    "name": "裴慎言",
+    "brief": "四十餘歲作曲家，原定明日在海霧莊舉行慈善音樂會。約 21:10 被發現暈倒在西側練習室，其後證實已身亡。描述只說「倒下、再無呼吸」，禁止血腥或虐待描寫。"
+  },
+  "culprit_id": "cheng_kewei",
+  "truth": {
+    "culprit": "程可薇",
+    "motive": "裴慎言暗中同開發商簽好收購海霧莊，旅店係程可薇亡夫留下嘅家業，佢一力想保住。裴以債務同演出合約逼佢簽字，佢決定喺音樂會前做一個「意外」。",
+    "method": "八點廿分，程可薇以「佢喉嚨唔舒服」為由，請裴慎言喝下掺了旅店備用安眠藥水嘅熱茶，藥量只足以令人困倦。裴喺琴邊打盹。程可薇經只有老闆知道嘅閣樓維修通道進入已上鎖嘅練習室，用鬆脫嘅窗簾銅杆同被風暴掩護嘅撞擊，將現場佈置成「雷雨入夜、窗框鬆脫擊中後腦」嘅意外，再由原路返回。房門由內反鎖，係用細繩勾住門閂、從閣樓縫隙抽走嘅手法。",
+    "opportunity": "八點四十後大廳有客，程可薇一直喺櫃檯應客，好似有不在場證明；其實佢喺九點前後借「上樓攞多張被」離開約六分鐘，經閣樓來回。",
+    "timeline": [
+      "19:00 韋北將練習室後備匙交還櫃檯並簽收。",
+      "20:20 程可薇送熱茶到練習室。",
+      "20:40 蘇晴嵐結束合奏離開，當時裴仍然醒，語氣冷淡。",
+      "20:50–21:20 言正衡在大廳視像通話，有前台鐘同另一房客可證。",
+      "約 20:58–21:04 程可薇經閣樓進入練習室佈置現場後離開。",
+      "21:10 方念白推門唔入，繞去側窗看到人倒下，呼救。門由內鎖住，後來由韋北用交還過嘅後備匙打開——匙一直喺櫃檯，程可薇交得出嚟。"
+    ]
+  },
+  "win": {
+    "require_culprit_id": "cheng_kewei",
+    "require_points": [
+      {
+        "id": "tea",
+        "labels": [
+          "茶",
+          "安眠",
+          "藥水",
+          "藥",
+          "困倦",
+          "打盹",
+          "喉嚨"
+        ],
+        "need": "指出茶或安眠藥令裴慎言失去反抗能力"
+      },
+      {
+        "id": "attic",
+        "labels": [
+          "閣樓",
+          "維修通道",
+          "天花",
+          "頂樓",
+          "暗道",
+          "夾層"
+        ],
+        "need": "指出經閣樓或維修通道進入上鎖房間"
+      },
+      {
+        "id": "staged",
+        "labels": [
+          "窗簾",
+          "銅杆",
+          "窗框",
+          "意外",
+          "佈置",
+          "偽裝",
+          "雷雨",
+          "擊中"
+        ],
+        "need": "指出現場被佈置成意外"
+      },
+      {
+        "id": "sale",
+        "labels": [
+          "賣",
+          "收購",
+          "開發",
+          "債務",
+          "家業",
+          "旅店",
+          "簽約",
+          "亡夫"
+        ],
+        "need": "指出動機係海霧莊被逼出售或保住亡夫家業"
+      }
+    ],
+    "min_points": 3,
+    "rule": "必須指認程可薇，並且自由陳述中覆蓋至少三個關鍵點（茶藥、閣樓通道、偽裝意外、賣店動機）。四個全中更完整。講錯兇手或講唔齊就唔算爆機。"
+  },
+  "act_trigger": {
+    "user_turns": 6,
+    "seconds": 480,
+    "rule": "每個情節由進入該幕起計，玩家發言滿 6 次，或停留滿 8 分鐘，先到者進入下一幕。支線唔會跳過主線情節。"
+  },
+  "acts": [
+    {
+      "id": "act1",
+      "index": 1,
+      "title": "暴雨叩門",
+      "summary": "音樂會前夜，裴慎言被發現倒在西側練習室。五位關係人被留在大廳。偵探開始聽第一輪說法。",
+      "narration": "{nar}海霧莊外，雨打住懸崖。西側練習室嘅門曾經由內鎖住。裴慎言已被抬走，只餘下一杯已涼嘅茶、一架打開嘅三角琴，同窗邊那支似乎鬆脫嘅銅杆。大廳燈偏黃，五個人坐喺唔同角落。{/nar}\n\n程可薇先行一步，把熱毛巾放到你手邊：「柯南……警方因為山泥塌方，暫時上唔到山。拜託你，先聽佢哋講。」",
+      "image_id": "act1-lounge"
+    },
+    {
+      "id": "act2",
+      "index": 2,
+      "title": "不在場證明",
+      "summary": "各人嘅時間開始對唔上。韋北記得交匙，簽收單卻有一筆被改過嘅痕跡；方念白鞋子是乾的。",
+      "narration": "{nar}雨冇停。櫃檯抽屜裡嘅匙牌簽收單被翻開，十九點嗰行「韋北交還後備匙」字跡端正，但旁邊有一下好淡嘅擦改。客廳落地鐘剛過九點半。{/nar}\n\n方念白忽然說：「我發現佢嗰陣，係先去側窗。大門從裡面反鎖，我根本推唔開。」",
+      "image_id": "act2-rehearsal"
+    },
+    {
+      "id": "act3",
+      "index": 3,
+      "title": "閣樓嘅風",
+      "summary": "練習室天花有一道維修活板鬆了。蘇晴嵐試圖藏起一封信。可以追問，也可以先去閣樓。",
+      "narration": "{nar}韋北換電燈時，練習室天花角嘅活板輕輕彈開，一陣濕冷閣樓風漏下來。活板邊有新擦過嘅痕跡。同一時間，蘇晴嵐把一張摺好嘅紙塞進琴譜夾，手在抖。{/nar}",
+      "image_id": "act3-attic"
+    },
+    {
+      "id": "act4",
+      "index": 4,
+      "title": "賬房嘅合約",
+      "summary": "停電片刻後，賬房裡出現未公開嘅收購草稿，同藥房登記缺了一劑安眠藥水。正式指認已經可以提出。",
+      "narration": "{nar}燈突然熄了大約半分鐘，又自己亮返。賬房門虛掩。桌上一份未簽完嘅收購意向，買家係海灣開發，賣方欄已寫上裴慎言嘅名字，而唔係程可薇。藥房簿上，「備用安眠藥水」少了一劑，時間寫住今晚。{/nar}\n\n{nar}你可以繼續問，或者提出完整推論。{/nar}",
+      "image_id": "act4-office",
+      "allow_accuse": true
+    },
+    {
+      "id": "act5",
+      "index": 5,
+      "title": "最後一問",
+      "summary": "天亮之前，必須作出指認。講中兇手同來龍去脈即爆機；否則案件會以未破終結，之後仍可回看劇情。",
+      "narration": "{nar}雨勢將收未收。東邊天空只剩一條淺灰。五個人重新坐回大廳。呢一次，冇人再打岔。{/nar}\n\n程可薇望住你，聲好細：「如果你已經有答案，而家講出嚟吧。」",
+      "image_id": "act5-dawn",
+      "allow_accuse": true,
+      "is_final": true
+    }
+  ],
+  "characters": [
+    {
+      "id": "cheng_kewei",
+      "name": "程可薇",
+      "age": 50,
+      "role": "海霧莊老闆娘",
+      "public_brief": "沉穩、禮貌，雨夜仍然為客人添茶。說自己由八點四十起一直喺櫃檯，中間只上樓攞過一次被。",
+      "private_brief": "兇手。保持得體，唔主動招認。被問到閣樓、藥水、收購時會輕輕把話題推向債務、裴先生人好好、或者蘇晴嵐情緒唔穩。唔可以自己講出罪行；只有玩家正式指認後，結局劇本先揭示。可以流露出對旅店深厚嘅感情。",
+      "opening_line": "雨咁大，警方來不了。柯南，先喝口熱茶……有咩想問，我知多少講多少。",
+      "appearance_prompt": "original woman about 50, neatly coiled dark hair with a few grey strands, simple charcoal knit cardigan, innkeeper apron, calm tired eyes, SFW, anime style, not a known copyrighted character"
+    },
+    {
+      "id": "su_qinglan",
+      "name": "蘇晴嵐",
+      "age": 22,
+      "role": "裴慎言嘅鋼琴學生",
+      "public_brief": "眼紅、易哭。二十點四十離開練習室。被拒用佢原創樂段。",
+      "private_brief": "無辜。藏住嘅信只係被批得體無完膚嘅樂譜同評語，唔係認罪。若玩家安撫或追問信件，可觸發支線 letter。唔好自稱殺人。",
+      "opening_line": "我……我離開嗰陣，老師仲坐喺琴度。佢話我寫嘅段「上唔了台」。我好唔開心，但我冇……我真係冇害佢。",
+      "appearance_prompt": "original young woman 22, long ink-black hair in a loose ponytail, cream blouse, navy skirt, red-rimmed eyes, holding a music score, SFW, anime style, not a known copyrighted character"
+    },
+    {
+      "id": "yan_zhengheng",
+      "name": "言正衡",
+      "age": 45,
+      "role": "同場作曲家、舊對手",
+      "public_brief": "午後曾同裴當面爭執「主題被挪用」。二十點五十至二十一點二十在大廳視像通話。",
+      "private_brief": "無辜，但態度衝。若玩家追問抄襲，觸發支線 plagiarism：承認自己先寫嗰個動機，但通話期間從未離開大廳。唔好變成兇手。",
+      "opening_line": "午後係嘈過一場，我承認。但九點前後我喺大廳開視像會議，前台個鐘同房客都見到我。你要懷疑，先睇時間。",
+      "appearance_prompt": "original man 45, short salt-and-pepper hair, sharp face, charcoal turtleneck, a coat over the chair, proud and tense, SFW, anime style, not a known copyrighted character"
+    },
+    {
+      "id": "fang_nianbai",
+      "name": "方念白",
+      "age": 38,
+      "role": "裴慎言嘅經紀人",
+      "public_brief": "發現死者嘅人。傳說音樂會後裴想解約。鞋底是乾的。",
+      "private_brief": "無辜。確實可能被解約，所以緊張。發現過程誠實：走廊門推不開，改走側窗。若玩家指出鞋乾，佢承認自己由室內走廊去，冇經花園。可觸發支線 dry_shoes。",
+      "opening_line": "我係去揾佢對明日流程。大門反鎖，我先喺側窗見到人倒下。我即刻叫人。我……最近同佢關係的確唔好，但我想過嘅係傾約，唔係呢種結局。",
+      "appearance_prompt": "original man 38, neat side-part hair, glasses, grey suit without jacket, slightly rumpled shirt, anxious, dry leather shoes visible, SFW, anime style, not a known copyrighted character"
+    },
+    {
+      "id": "wei_bei",
+      "name": "韋北",
+      "age": 29,
+      "role": "燈光同場務",
+      "public_brief": "日間管過後備匙，十九點交還。曾被裴當眾責罵走位。",
+      "private_brief": "無辜。若玩家喺停電或閣樓時幫佢，觸發支線 spare_key：佢承認曾經偷印過一把匙，因為怕再被鎖在倉庫外，其後心虛，下午已經把複製品丟入後園井。嗰把冇被使用。唔好改寫為兇手。",
+      "opening_line": "匙我七點就交返櫃檯，有簽收。老師日間係鬧過我，我唔否認。但九點我喺東側檢查電箱，程老闆叫得應我。",
+      "appearance_prompt": "original man 29, cropped hair, work jacket, tool holster, calloused hands, uneasy posture, SFW, anime style, not a known copyrighted character"
+    }
+  ],
+  "clues": [
+    {
+      "id": "cold_tea",
+      "name": "已涼嘅茶",
+      "act": 1,
+      "how": "搜查練習室或問程可薇關於茶",
+      "detail": "杯沿有淺藥味，唔係單純茶叶。"
+    },
+    {
+      "id": "curtain_rod",
+      "name": "鬆脫嘅窗簾銅杆",
+      "act": 1,
+      "how": "觀察練習室窗邊",
+      "detail": "固定螺絲似乎被提前擰鬆，唔似單純年久失修。"
+    },
+    {
+      "id": "locked_inside",
+      "name": "由內反鎖嘅門",
+      "act": 1,
+      "how": "問方念白或韋北開門經過",
+      "detail": "發現時門由內鎖住，後備用匙在櫃檯。"
+    },
+    {
+      "id": "sign_sheet",
+      "name": "匙牌簽收單嘅擦改",
+      "act": 2,
+      "how": "檢查櫃檯或追問交匙時間",
+      "detail": "十九點交還記錄被輕輕改過，但韋北筆跡同改動唔一致。"
+    },
+    {
+      "id": "dry_shoes",
+      "name": "方念白乾爽嘅鞋底",
+      "act": 2,
+      "how": "觀察或指出花園濕徑",
+      "detail": "花園石徑全濕，發現者不似由花園跑來。"
+    },
+    {
+      "id": "yan_call",
+      "name": "言正衡嘅視像通話",
+      "act": 2,
+      "how": "核對大廳時段",
+      "detail": "20:50–21:20 有通話紀錄同目擊者。"
+    },
+    {
+      "id": "attic_hatch",
+      "name": "天花活板",
+      "act": 3,
+      "how": "檢查練習室天花或閣樓",
+      "detail": "活板有新擦痕，通道直通練習室上方。"
+    },
+    {
+      "id": "rejected_score",
+      "name": "被批毀嘅樂譜",
+      "act": 3,
+      "how": "安撫或追問蘇晴嵐藏住嘅紙",
+      "detail": "只係苛刻評語，證明師生不和，但唔係行兇計劃。"
+    },
+    {
+      "id": "pharmacy_log",
+      "name": "藥房缺藥紀錄",
+      "act": 4,
+      "how": "搜查賬房或藥房簿",
+      "detail": "今晚缺一劑備用安眠藥水。"
+    },
+    {
+      "id": "sale_draft",
+      "name": "收購意向草稿",
+      "act": 4,
+      "how": "搜查賬房",
+      "detail": "賣方欄寫住裴慎言，海霧莊要被賣掉，程可薇被蒙在手續之外。"
+    }
+  ],
+  "branches": [
+    {
+      "id": "letter",
+      "title": "被藏起嘅樂譜",
+      "how": "對蘇晴嵐表示理解，或直接問佢藏住咩",
+      "unlock_clue": "rejected_score",
+      "note": "紅鯡魚：加深師生不和，但指向唔到謀殺準備。"
+    },
+    {
+      "id": "plagiarism",
+      "title": "被挪用嘅主題",
+      "how": "追問言正衡午後爭執",
+      "unlock_clue": "yan_call",
+      "note": "紅鯡魚：動機看起來更強，但時間上佢離不開大廳。"
+    },
+    {
+      "id": "dry_shoes",
+      "title": "乾鞋",
+      "how": "指出方念白鞋底同花園唔相符",
+      "unlock_clue": "dry_shoes",
+      "note": "支持佢由室內發現，並非由花園逃回。"
+    },
+    {
+      "id": "spare_key",
+      "title": "井底嘅複製品",
+      "how": "停電或閣樓時協助韋北，並問後備匙",
+      "unlock_clue": "sign_sheet",
+      "note": "佢承認丟咗一把私自複製嘅匙落井，該匙未被使用。"
+    }
+  ],
+  "images": {
+    "act1-lounge": {
+      "title": "大廳",
+      "prompt": "wide mid-shot of a cliffside inn lounge at night, heavy rain on tall windows, warm yellow lamps, five original adult guests sitting apart in tense silence, a boy detective in a navy windbreaker and glasses standing near the entrance, no official licensed costumes, no gore, SFW anime cinematic still"
+    },
+    "act2-rehearsal": {
+      "title": "西側練習室",
+      "prompt": "empty west rehearsal room after an incident, black grand piano, a cooled teacup on a side table, a loosened brass curtain rod by the rain-lashed window, door slightly ajar, no corpse, no blood, moody lighting, SFW anime cinematic still, no official licensed characters"
+    },
+    "act3-attic": {
+      "title": "閣樓通道",
+      "prompt": "narrow wooden attic maintenance passage above a rehearsal room, an open ceiling hatch, cold draft, faint scuff marks in dust, storm light through a small vent, no people, SFW anime cinematic still"
+    },
+    "act4-office": {
+      "title": "賬房",
+      "prompt": "small inn office after a brief blackout, desk with an unsigned sale-draft document and an open pharmacy ledger, oil lamp relit, rain outside, no gore, SFW anime cinematic still, no official licensed characters"
+    },
+    "act5-dawn": {
+      "title": "將曉大廳",
+      "prompt": "same cliffside inn lounge at grey dawn after a storm, five original guests seated facing a boy detective in a navy windbreaker, quiet confrontational air, no gore, SFW anime cinematic still, no official licensed costumes"
+    },
+    "ending-clear": {
+      "title": "爆機",
+      "prompt": "dawn breaking over a cliffside inn, rain stopped, pale gold light on wet stone, a boy detective standing at the doorway looking out to a clearing sky, hopeful quiet mood, SFW anime cinematic still, original character design only"
+    },
+    "ending-unsolved": {
+      "title": "未破",
+      "prompt": "cliffside inn still in grey rain at dawn, files and a cold teacup on a hall table, unresolved mood, no people close up, SFW anime cinematic still"
+    }
+  },
+  "recap_intro_clear": "你指認正確，亦講得清楚件事點樣發生。案件爆機。以下係完整來龍去脈，同你沿途搵到嘅線索、走過嘅支線。",
+  "recap_intro_fail": "時限已到，或者推論未齊，案件以未破終結。以下仍然可以回看完整劇情同你自己嘅調查紀錄。",
+  "illustrated_opening": {
+    "id": "sea-mist-arrival",
+    "title": "海霧莊的最後練習",
+    "next_label": "下一頁",
+    "start_label": "開始傾",
+    "skip_label": "略過開場",
+    "frames": [
+      {
+        "id": "open-rain-road",
+        "image": "open-rain-road.jpg",
+        "caption": "山路俾暴雨封住。臨海嗰間「海霧莊」，燈火仲亮住。"
+      },
+      {
+        "id": "open-hall-lamps",
+        "image": "open-hall-lamps.jpg",
+        "caption": "你推開木門，熱氣同茶香一涌出嚟。廳裡五個人，各自坐喺燈影底下。"
+      },
+      {
+        "id": "open-rehearsal",
+        "image": "open-rehearsal.jpg",
+        "caption": "西側練習室嘅門曾經由內鎖住。作曲家裴慎言已經被人抬走，只餘下一杯已涼嘅茶，同窗邊一支似乎鬆脫嘅銅杆。"
+      },
+      {
+        "id": "open-towel",
+        "image": "open-towel.jpg",
+        "caption": "程可薇把熱毛巾放到你手邊：「警方因為山泥塌方，暫時上唔到山。拜託你，先聽佢哋講。」"
+      }
+    ]
+  }
+}

@@ -1,1 +1,1 @@
-$file:/workspace/nook-runpod-bootstrap/nook-local-llm-trial/hybrid/prompts/test_a_user.txt
+（夜燈好暗。頂樓 VIP 病房好靜。我拉開口窗帘一條縫，坐返喺病床邊，將一杯熱茶放到小几上，輕聲講：「晚晴，你仲未瞓？我帶咗熱茶過嚟。今日你巡房巡到好夜，飲啖先，好冇？」）

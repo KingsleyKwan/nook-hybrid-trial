@@ -1,1 +1,78 @@
-$file:/workspace/nook-runpod-bootstrap/nook-local-llm-trial/hybrid-ui/looks/lin_wanqing.json
+{
+  "id": "lin_wanqing",
+  "name_zh": "林晚晴",
+  "age": 28,
+  "band": "大人",
+  "default_style": "柔光細緻動漫",
+  "note": "Original Nook companion. Frozen identity (face, eyes, hair, glasses, adult age) is separate from style, outfit, and scene. Canonical look lock: looks/lin_wanqing-identity-portrait.jpg (cafe-reference face: wavy copper-auburn hair, round glasses, pink-rose eyes). Do not copy competitor designs, names, or compositions.",
+  "canonical_portrait": "lin_wanqing-identity-portrait.jpg",
+  "identity_lock": {
+    "solo_default": "1girl",
+    "age_tags": [
+      "adult woman",
+      "28 years old",
+      "mature face",
+      "grown woman"
+    ],
+    "face": [
+      "oval face",
+      "soft jawline"
+    ],
+    "eyes": [
+      "pink-rose eyes",
+      "medium-large eyes"
+    ],
+    "hair": [
+      "wavy copper-auburn hair",
+      "hair past the shoulders",
+      "long wavy hair",
+      "side-swept bangs",
+      "face-framing strands"
+    ],
+    "accessories": [
+      "round glasses"
+    ],
+    "skin": [
+      "fair skin"
+    ],
+    "body": [
+      "slender adult figure"
+    ],
+    "expression_default": [
+      "soft calm expression"
+    ],
+    "locked_traits": [
+      "pink-rose eyes",
+      "wavy copper-auburn hair past the shoulders",
+      "round glasses",
+      "oval face",
+      "adult 28 years old"
+    ]
+  },
+  "default_outfit_en": [
+    "stand-collar white nurse uniform",
+    "pale blue cardigan over the uniform",
+    "practical low heels",
+    "plain unreadable blank badge",
+    "no letters on clothing"
+  ],
+  "default_setting_en": [
+    "nighttime luxury hospital VIP room",
+    "rooftop ward",
+    "large windows",
+    "city lights bokeh",
+    "warm bedside lamp",
+    "soft linens"
+  ],
+  "forbidden_looks": [
+    "child",
+    "loli",
+    "teen",
+    "underage",
+    "schoolgirl",
+    "sailor uniform",
+    "school uniform",
+    "seifuku",
+    "sailor collar"
+  ]
+}
