@@ -1,0 +1,1 @@
+$file:/workspace/nook-runpod-bootstrap/nook-local-llm-trial/prompts/01_cold_load.txt
