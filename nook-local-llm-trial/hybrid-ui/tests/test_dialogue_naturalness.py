@@ -605,7 +605,10 @@ class PuppetStillFallbackTests(_TmpDirs):
         self.assertIn("const onReady", fn)
         self.assertLess(fn.index("const onReady"), fn.index("puppetUrl = next"))
         self.assertNotIn("puppetImg.src = next;\n          puppetUrl = next", fn)
-        self.assertIn("puppet-placeholder.jpg", fn)
+        # Official last-resort still lives in STAGE_FALLBACKS, not inside setPuppetImage.
+        self.assertIn("puppet-placeholder.jpg", page)
+        self.assertIn("STAGE_FALLBACKS", page)
+        self.assertLess(page.index("STAGE_FALLBACKS"), start)
 
 
 

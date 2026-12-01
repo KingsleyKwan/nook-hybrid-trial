@@ -745,6 +745,9 @@ def public_job(job: dict) -> dict:
         "needs_identity": job.get("needs_identity"),
         "character_id": job.get("character_id"),
     }
+    hint = str(job.get("hint") or "").strip()
+    if hint:
+        out["hint"] = hint[:400]
     return out
 
 
@@ -1250,7 +1253,7 @@ def _backend_generate(payload: dict) -> dict:
 
 
 def scene_history_item(job: dict) -> dict:
-    return {
+    item = {
         "role": "scene",
         "kind": "image",
         "text": "呢個場面",
@@ -1259,3 +1262,7 @@ def scene_history_item(job: dict) -> dict:
         "used_reference": job.get("used_reference"),
         "reference_kind": job.get("reference_kind"),
     }
+    hint = str(job.get("hint") or "").strip()
+    if hint:
+        item["hint"] = hint[:400]
+    return item

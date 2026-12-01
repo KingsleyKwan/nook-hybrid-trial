@@ -59,6 +59,22 @@ class StoryStatusTests(unittest.TestCase):
         self.assertIn("套房洗手間", blob)
         self.assertIn("逐漸熟絡", blob)
 
+    def test_relationship_stage_note_follows_latest_label(self) -> None:
+        name = st.DEFAULT_COMPANION["relations"][0]["name"]
+        care = st.companion_panel({"relationship_stage": "professional-care"})
+        warm = st.companion_panel({"relationship_stage": "warming"})
+        care_rel = next(f["value"] for f in care["fields"] if f["key"] == "relations")
+        warm_rel = next(f["value"] for f in warm["fields"] if f["key"] == "relations")
+        self.assertEqual(
+            care_rel,
+            name + "（" + st.RELATION_STAGE_LABELS["professional-care"] + "）",
+        )
+        self.assertEqual(
+            warm_rel,
+            name + "（" + st.RELATION_STAGE_LABELS["warming"] + "）",
+        )
+        self.assertNotEqual(care_rel, warm_rel)
+
     def test_case_sidecar_status_key(self) -> None:
         delta = st.extract_status_from_case_sidecar({"discover": ["cold_tea"], "status": {"schedule": "聽第二輪"}})
         self.assertEqual(delta["schedule"], "聽第二輪")

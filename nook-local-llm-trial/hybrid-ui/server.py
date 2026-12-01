@@ -370,6 +370,9 @@ def public_history() -> dict:
             item["job_id"] = m.get("job_id")
             item["used_reference"] = m.get("used_reference")
             item["reference_kind"] = m.get("reference_kind")
+            hint = str(m.get("hint") or "").strip()
+            if hint:
+                item["hint"] = hint[:400]
         messages.append(item)
     return {"ok": True, "messages": messages, "history_turns": len(history)}
 

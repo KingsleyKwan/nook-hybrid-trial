@@ -143,7 +143,11 @@ class CaseHttpTests(unittest.TestCase):
         case_play._stores.clear()
         server._still_jobs.clear()
         self.grok = mock.patch.object(server.pipe, "call_grok", side_effect=self._grok)
+        self.grok_chat = mock.patch.object(server.pipe, "call_grok_chat", side_effect=self._grok)
         self.local = mock.patch.object(server.pipe, "call_local", side_effect=AssertionError("local"))
+        self.ensure_local = mock.patch.object(
+            server.pipe, "ensure_local", side_effect=AssertionError("ensure_local")
+        )
         self.still = mock.patch.object(
             server,
             "request_case_still",
@@ -158,7 +162,9 @@ class CaseHttpTests(unittest.TestCase):
         self.puppet = mock.patch.object(server, "maybe_queue_puppet")
         self.scene_job = mock.patch.object(server.img, "start_scene_job")
         self.grok.start()
+        self.grok_chat.start()
         self.local.start()
+        self.ensure_local.start()
         self.still.start()
         self.puppet_mock = self.puppet.start()
         self.scene_job_mock = self.scene_job.start()
@@ -175,6 +181,8 @@ class CaseHttpTests(unittest.TestCase):
         self.puppet.stop()
         self.still.stop()
         self.local.stop()
+        self.ensure_local.stop()
+        self.grok_chat.stop()
         self.grok.stop()
         server.HISTORY_FILE = self._prev["HISTORY_FILE"]
         server.HISTORY_ARCHIVE = self._prev["HISTORY_ARCHIVE"]

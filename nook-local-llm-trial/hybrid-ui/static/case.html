@@ -58,6 +58,25 @@
     .ending-note {
       flex: 0 0 auto;
     }
+    .ending-tabs {
+      display: none;
+      flex: 0 0 auto;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ending-tab {
+      background: transparent;
+      color: var(--lamp);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font: inherit;
+      font-size: 13px;
+    }
+    .ending-tab.is-active {
+      border-color: var(--lamp);
+      background: rgba(228, 184, 106, 0.12);
+    }
     .stage {
       flex: 1 1 auto;
       min-height: 0;
@@ -611,6 +630,100 @@
     @media (min-width: 1600px) {
       .shell { max-width: 1760px; }
     }
+
+    @media (max-width: 768px) {
+      .shell.is-recap .ending-tabs { display: flex; }
+      .shell.is-recap.ending-view-recap .rail-cast,
+      .shell.is-recap.ending-view-recap .story { display: none; }
+      .shell.is-recap.ending-view-recap .rail-case {
+        display: flex;
+        flex: 1 1 auto;
+        max-height: none;
+        overflow: hidden;
+        order: 0;
+      }
+      .shell.is-recap.ending-view-recap #recap {
+        max-height: none;
+        height: 100%;
+        overflow: auto;
+      }
+      .shell.is-recap.ending-view-chat .rail-case { display: none; }
+    }
+
+    @media (min-width: 900px) {
+      .shell.is-recap,
+      .shell:has(#recap:not([hidden])) {
+        max-width: 1120px;
+      }
+      .shell.is-recap .ending-tabs,
+      .shell:has(#recap:not([hidden])) .ending-tabs { display: none; }
+      .shell.is-recap .stage,
+      .stage:has(#recap:not([hidden])) {
+        display: grid;
+        grid-template-columns: minmax(160px, 200px) minmax(0, 1fr) minmax(200px, 240px);
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-areas: "cast story case";
+        gap: 12px 16px;
+        align-items: stretch;
+      }
+      .shell.is-recap .rail-cast,
+      .shell.is-recap .rail-case,
+      .shell.is-recap .story,
+      .stage:has(#recap:not([hidden])) .rail-cast,
+      .stage:has(#recap:not([hidden])) .rail-case,
+      .stage:has(#recap:not([hidden])) .story { order: unset; }
+      .shell.is-recap .rail-cast,
+      .stage:has(#recap:not([hidden])) .rail-cast {
+        grid-area: cast;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .shell.is-recap .story,
+      .stage:has(#recap:not([hidden])) .story { grid-area: story; min-height: 0; }
+      .shell.is-recap .rail-case,
+      .stage:has(#recap:not([hidden])) .rail-case {
+        display: flex;
+        flex-direction: column;
+        grid-area: case;
+        max-height: none;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .shell.is-recap #recap,
+      .stage:has(#recap:not([hidden])) #recap {
+        flex: 1 1 auto;
+        max-height: none;
+        min-height: 0;
+        height: 100%;
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .shell.is-recap,
+      .shell:has(#recap:not([hidden])) { max-width: 1120px; }
+      .shell.is-recap .stage,
+      .stage:has(#recap:not([hidden])) {
+        grid-template-columns: minmax(160px, 200px) minmax(0, 1fr) minmax(200px, 240px);
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-areas: "cast story case";
+      }
+    }
+
+    @media (min-width: 1320px) {
+      .shell.is-recap,
+      .shell:has(#recap:not([hidden])) { max-width: 1120px; }
+      .shell.is-recap .stage,
+      .stage:has(#recap:not([hidden])) {
+        grid-template-columns: minmax(160px, 200px) minmax(0, 1fr) minmax(200px, 240px);
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-areas: "cast story case";
+      }
+    }
+
+    @media (min-width: 1600px) {
+      .shell.is-recap,
+      .shell:has(#recap:not([hidden])) { max-width: 1120px; }
+    }
   
     /* Original compact story ledger. Not a third-party archive card. */
     .ledger-panel {
@@ -701,6 +814,10 @@
     </header>
 
     <p id="ending-note" class="ending-note" hidden></p>
+    <div class="ending-tabs" id="ending-tabs" hidden role="tablist" aria-label="劇情回顧">
+      <button type="button" class="ending-tab is-active" id="ending-tab-recap" role="tab" aria-selected="true" data-ending-view="recap">劇情回顧</button>
+      <button type="button" class="ending-tab" id="ending-tab-chat" role="tab" aria-selected="false" data-ending-view="chat">查案對話</button>
+    </div>
 
     <div class="stage">
       <aside class="rail rail-cast" aria-label="人物同線索">
@@ -831,6 +948,40 @@
     const explanation = document.getElementById("explanation");
     const recap = document.getElementById("recap");
     const endingNote = document.getElementById("ending-note");
+    const shellEl = document.querySelector(".shell");
+    const endingTabs = document.getElementById("ending-tabs");
+
+    function setEndingView(view) {
+      if (!shellEl) return;
+      const recapView = view !== "chat";
+      shellEl.classList.toggle("ending-view-recap", recapView);
+      shellEl.classList.toggle("ending-view-chat", !recapView);
+      const recapBtn = document.getElementById("ending-tab-recap");
+      const chatBtn = document.getElementById("ending-tab-chat");
+      if (recapBtn) {
+        recapBtn.classList.toggle("is-active", recapView);
+        recapBtn.setAttribute("aria-selected", recapView ? "true" : "false");
+      }
+      if (chatBtn) {
+        chatBtn.classList.toggle("is-active", !recapView);
+        chatBtn.setAttribute("aria-selected", recapView ? "false" : "true");
+      }
+    }
+
+    function syncRecapLayout(on) {
+      if (!shellEl) return;
+      shellEl.classList.toggle("is-recap", !!on);
+      if (endingTabs) endingTabs.hidden = !on;
+      if (on) {
+        if (!shellEl.classList.contains("ending-view-chat") && !shellEl.classList.contains("ending-view-recap")) {
+          setEndingView("recap");
+        } else {
+          setEndingView(shellEl.classList.contains("ending-view-chat") ? "chat" : "recap");
+        }
+      } else {
+        shellEl.classList.remove("ending-view-recap", "ending-view-chat");
+      }
+    }
     const stillImg = document.getElementById("still-img");
     const stillPh = document.getElementById("still-ph");
     const imeBtn = document.getElementById("ime-switch");
@@ -1237,6 +1388,7 @@
         recap.hidden = true;
         endingNote.hidden = true;
         recapLoaded = false;
+        syncRecapLayout(false);
       }
     }
 
@@ -1380,6 +1532,7 @@
             "</strong><div>" + escapeHtml(br.note || "") + "</div></div>").join("")
         : '<p class="muted">未有走過支線。</p>';
       recap.hidden = false;
+      syncRecapLayout(true);
     }
 
     async function loadRecap() {
@@ -1561,7 +1714,19 @@
       }
     });
 
+    if (endingTabs) {
+      endingTabs.addEventListener("click", (ev) => {
+        const btn = ev.target.closest && ev.target.closest("[data-ending-view]");
+        if (!btn) return;
+        setEndingView(btn.getAttribute("data-ending-view") || "recap");
+        if (btn.getAttribute("data-ending-view") === "chat") {
+          log.scrollIntoView({ block: "start", behavior: "smooth" });
+          if (typeof scrollLog === "function") scrollLog();
+        }
+      });
+    }
     document.getElementById("back-chat").addEventListener("click", () => {
+      setEndingView("chat");
       log.scrollIntoView({ block: "start", behavior: "smooth" });
       scrollLog();
     });
@@ -1586,6 +1751,7 @@
         recapLoaded = false;
         recap.hidden = true;
         endingNote.hidden = true;
+        syncRecapLayout(false);
         accusePanel.hidden = true;
         if (data.state) {
           sig = stateSig(data.state);
