@@ -22,6 +22,12 @@ import {
   resolvePodId,
   podNameForPick,
   isForbiddenPodId,
+  isGpuWakeLocked,
+  acquireGpuWakeLock,
+  decideWakeAction,
+  selectReusablePod,
+  podRecordId,
+  podRecordStatus,
 } from "./gpu-policy.js";
 import {
   PIN_SUCCESS_STARTS_GPU,
@@ -30,6 +36,7 @@ import {
   gpuStatusMessage,
   isAppDocumentPath,
   isImagePath,
+  runpodStartBlockedByLock,
 } from "./gpu-defer.js";
 import {
   lookupDemoAccount,
@@ -1063,10 +1070,32 @@ async function fetchCatalogPick(env) {
 
 async function createPickedPod(env, state, pick) {
   if (!pick || !pick.id) return { ok: false, phase: "no_capacity" };
-  if (state.createAttemptAt && Date.now() - state.createAttemptAt < 30_000) {
+  const now = Date.now();
+  if (runpodStartBlockedByLock(state, now) || isGpuWakeLocked(state, now)) {
     return { ok: false, phase: "starting", deferred: true };
   }
-  state.createAttemptAt = Date.now();
+  // Hard cap = 1: never create if a live trial pod or volume-mounted A40 exists.
+  const list = await runpod(env, "GET", "/v2/pods");
+  if (!list.ok) {
+    return { ok: false, phase: "starting", deferred: true };
+  }
+  const pods = listPods(list.data);
+  const existing = selectReusablePod(pods, { preferredId: podId(env, state) });
+  if (existing.action === "reuse") {
+    const id = podRecordId(existing.pod);
+    if (id) state.activePodId = id;
+    rememberGpu(state, existing.pod);
+    state.lastStartPhase = null;
+    return { ok: true, phase: "starting", id, reused: true };
+  }
+  if (existing.action === "resume") {
+    const id = podRecordId(existing.pod);
+    if (id) state.activePodId = id;
+    rememberGpu(state, existing.pod);
+    return { ok: false, phase: "starting", deferred: true, resumeId: id };
+  }
+  acquireGpuWakeLock(state, now);
+  state.createAttemptAt = now;
   await saveState(env, state);
   const envVars = await copyTrialEnv(env);
   const body = createPodBody({
@@ -1095,6 +1124,97 @@ async function createPickedPod(env, state, pick) {
 }
 
 async function wakeOrCreate(env, state, { force = false } = {}) {
+  const now = Date.now();
+  if (!force && (runpodStartBlockedByLock(state, now) || isGpuWakeLocked(state, now))) {
+    return { phase: "starting", locked: true };
+  }
+
+  const list = await runpod(env, "GET", "/v2/pods");
+  const pods = list.ok ? listPods(list.data) : [];
+  const decision = decideWakeAction({
+    state,
+    now,
+    pods,
+    preferredId: podId(env, state),
+    force,
+    listOk: list.ok,
+  });
+
+  if (decision.action === "wait") {
+    return { phase: "starting", locked: true, reason: decision.reason };
+  }
+
+  if (decision.action === "reuse") {
+    const reuseId = podRecordId(decision.pod);
+    if (reuseId) state.activePodId = reuseId;
+    rememberGpu(state, decision.pod);
+    state.lastStartPhase = null;
+    const st = podRecordStatus(decision.pod);
+    return {
+      phase: phaseFromPod(st, false, false) || "starting",
+      reused: true,
+      pod: { ok: true, data: decision.pod },
+    };
+  }
+
+  if (decision.action === "resume") {
+    const resumeId = podRecordId(decision.pod);
+    if (isForbiddenPodId(resumeId, decision.pod && decision.pod.name)) {
+      state.lastStartPhase = "error";
+      return { phase: "error" };
+    }
+    if (resumeId) state.activePodId = resumeId;
+    rememberGpu(state, decision.pod);
+    acquireGpuWakeLock(state, now);
+    state.lastStartAt = now;
+    await saveState(env, state);
+    const startResult = await startPod(env, state);
+    state.lastStartAt = Date.now();
+    state.startedByWake = true;
+    state.startAt = state.startAt || Date.now();
+    const fail = startFailPhase(startResult);
+    if (!fail) {
+      state.lastStartPhase = null;
+      rememberGpu(state, decision.pod);
+      return { phase: "starting", started: true, pod: { ok: true, data: decision.pod } };
+    }
+    if (fail === "no_capacity") {
+      const list2 = await runpod(env, "GET", "/v2/pods");
+      const pods2 = list2.ok ? listPods(list2.data) : [];
+      const again = selectReusablePod(pods2, { preferredId: resumeId });
+      if (again.action === "reuse") {
+        const reuseId = podRecordId(again.pod);
+        if (reuseId) state.activePodId = reuseId;
+        rememberGpu(state, again.pod);
+        state.lastStartPhase = null;
+        return { phase: "starting", reused: true };
+      }
+      if (list2.ok && again.action === "create_allowed") {
+        const pick = await fetchCatalogPick(env);
+        const plan = planAfterExistingStart({
+          startOk: false,
+          startStatus: startResult.status,
+          failPhase: fail,
+          catalogPick: pick,
+        });
+        if (plan.action === "create") {
+          const made = await createPickedPod(env, state, plan.pick);
+          if (made.resumeId) {
+            state.activePodId = made.resumeId;
+            return { phase: "starting", started: false };
+          }
+          return { phase: made.phase, created: made.ok };
+        }
+      }
+      state.lastStartPhase = "no_capacity";
+      return { phase: "no_capacity" };
+    }
+    state.lastStartPhase = "error";
+    return { phase: "error" };
+  }
+
+  // No reusable live/stopped A40. Fall through to start-or-create of the
+  // bound id, but never create unless List Pods succeeded.
   const id = podId(env, state);
   if (isForbiddenPodId(id)) {
     state.lastStartPhase = "error";
@@ -1105,7 +1225,7 @@ async function wakeOrCreate(env, state, { force = false } = {}) {
   const status = publicPodStatus(pod.data).status.toUpperCase();
   rememberGpu(state, pod.data);
 
-  if (!missing && ["RUNNING", "PROVISIONING", "STARTING", "QUEUED"].includes(status)) {
+  if (!missing && ["RUNNING", "PROVISIONING", "STARTING", "QUEUED", "CREATED", "INITIALIZING"].includes(status)) {
     state.lastStartPhase = null;
     return { phase: phaseFromPod(status, false, false), pod };
   }
@@ -1116,55 +1236,56 @@ async function wakeOrCreate(env, state, { force = false } = {}) {
     ["EXITED", "STOPPED", "ERROR", "UNKNOWN", ""].includes(status);
 
   if (canStart) {
-    const last = Number(state.lastStartAt || 0);
-    const due = force || !last || Date.now() - last >= 20000;
-    if (due) {
-      const startResult = await startPod(env, state);
-      state.lastStartAt = Date.now();
-      state.startedByWake = true;
-      state.startAt = state.startAt || Date.now();
-      const fail = startFailPhase(startResult);
-      if (!fail) {
-        state.lastStartPhase = null;
-        rememberGpu(state, pod.data);
-        return { phase: "starting", pod, started: true };
-      }
-      const pick = fail === "no_capacity" ? await fetchCatalogPick(env) : null;
-      const plan = planAfterExistingStart({
-        startOk: false,
-        startStatus: startResult.status,
-        failPhase: fail,
-        catalogPick: pick,
-      });
-      if (plan.action === "create") {
-        const made = await createPickedPod(env, state, plan.pick);
-        return { phase: made.phase, created: made.ok };
-      }
-      state.lastStartPhase = plan.phase;
-      return { phase: plan.phase, pod };
+    acquireGpuWakeLock(state, now);
+    await saveState(env, state);
+    const startResult = await startPod(env, state);
+    state.lastStartAt = Date.now();
+    state.startedByWake = true;
+    state.startAt = state.startAt || Date.now();
+    const fail = startFailPhase(startResult);
+    if (!fail) {
+      state.lastStartPhase = null;
+      rememberGpu(state, pod.data);
+      return { phase: "starting", pod, started: true };
     }
-    if (state.lastStartPhase) return { phase: state.lastStartPhase, pod };
-    if (last && Date.now() - last < 30000) return { phase: "starting", pod };
-    return { phase: state.lastStartPhase || "no_capacity", pod };
+    const pick = fail === "no_capacity" ? await fetchCatalogPick(env) : null;
+    const plan = planAfterExistingStart({
+      startOk: false,
+      startStatus: startResult.status,
+      failPhase: fail,
+      catalogPick: pick,
+    });
+    if (plan.action === "create" && list.ok) {
+      const made = await createPickedPod(env, state, plan.pick);
+      if (made.resumeId) {
+        state.activePodId = made.resumeId;
+        return { phase: "starting" };
+      }
+      return { phase: made.phase, created: made.ok };
+    }
+    state.lastStartPhase = plan.phase;
+    return { phase: plan.phase, pod };
   }
 
   if (missing) {
-    const last = Number(state.createAttemptAt || state.lastStartAt || 0);
-    const due = force || !last || Date.now() - last >= 20000;
-    if (due) {
-      const pick = await fetchCatalogPick(env);
-      const plan = planAfterExistingStart({
-        podMissing: true,
-        catalogPick: pick,
-      });
-      if (plan.action === "create") {
-        const made = await createPickedPod(env, state, plan.pick);
-        return { phase: made.phase, created: made.ok };
-      }
-      state.lastStartPhase = plan.phase;
-      return { phase: plan.phase };
+    if (!list.ok) {
+      return { phase: "starting", reason: "list_failed" };
     }
-    return { phase: state.lastStartPhase || "no_capacity" };
+    const pick = await fetchCatalogPick(env);
+    const plan = planAfterExistingStart({
+      podMissing: true,
+      catalogPick: pick,
+    });
+    if (plan.action === "create") {
+      const made = await createPickedPod(env, state, plan.pick);
+      if (made.resumeId) {
+        state.activePodId = made.resumeId;
+        return { phase: "starting" };
+      }
+      return { phase: made.phase, created: made.ok };
+    }
+    state.lastStartPhase = plan.phase;
+    return { phase: plan.phase };
   }
 
   if (!pod.ok) {
@@ -1808,6 +1929,8 @@ async function loadSettings(env, account) {
   return { ...defaultSettings(account), ...(saved && typeof saved === "object" ? saved : {}) };
 }
 
+let gpuWakeInFlight = null;
+
 async function requestGpuWake(env, state, { force = false } = {}) {
   state.gpuRequested = true;
   state.idleArmed = true;
@@ -1816,19 +1939,34 @@ async function requestGpuWake(env, state, { force = false } = {}) {
   // Persist the request before talking to Runpod so /api/status does not
   // still look deferred if wakeOrCreate throws or is still in flight.
   await saveState(env, state);
-  try {
-    const result = await wakeOrCreate(env, state, { force });
-    if (result && (result.phase === "no_capacity" || result.phase === "error")) {
-      state.lastStartPhase = result.phase;
-    }
-    await saveState(env, state);
-    return result;
-  } catch (err) {
-    state.lastStartPhase = state.lastStartPhase || "error";
+  const now = Date.now();
+  if (!force && (runpodStartBlockedByLock(state, now) || isGpuWakeLocked(state, now))) {
+    return { phase: "starting", locked: true };
+  }
+  if (gpuWakeInFlight && !force) {
+    return { phase: "starting", locked: true };
+  }
+  const run = (async () => {
     try {
+      const result = await wakeOrCreate(env, state, { force });
+      if (result && (result.phase === "no_capacity" || result.phase === "error")) {
+        state.lastStartPhase = result.phase;
+      }
       await saveState(env, state);
-    } catch {}
-    throw err;
+      return result;
+    } catch (err) {
+      state.lastStartPhase = state.lastStartPhase || "error";
+      try {
+        await saveState(env, state);
+      } catch {}
+      throw err;
+    }
+  })();
+  gpuWakeInFlight = run;
+  try {
+    return await run;
+  } finally {
+    if (gpuWakeInFlight === run) gpuWakeInFlight = null;
   }
 }
 

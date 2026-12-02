@@ -15,7 +15,13 @@ import {
   VOLUME_ID,
   DATACENTER_ID,
   FALLBACK_POD_ID,
+  WAKE_LOCK_TTL_MS,
+  isGpuWakeLocked,
+  acquireGpuWakeLock,
+  selectReusablePod,
+  decideWakeAction,
 } from "./gpu-policy.js";
+import { runpodStartBlockedByLock } from "./gpu-defer.js";
 
 function gpu(id, name, { mtl, other, price, secure = true, memory } = {}) {
   const dataCenters = [];
@@ -359,5 +365,157 @@ describe("create pod body and cleanup guards", () => {
       }),
       false,
     );
+    assert.equal(
+      canTerminateSupersededPod({
+        id: "sd5mb75m4rk6yr",
+        name: "nook-hybrid-trial-h100-sxm",
+        status: "EXITED",
+        activePodId: "c7bc4h867c1x1q",
+      }),
+      false,
+    );
+  });
+});
+
+describe("wake lock and hard cap", () => {
+  const now = Date.parse("2026-12-02T02:41:37Z");
+
+  it("holds a 180s cooldown and reports 顯示卡開緊 phase", () => {
+    assert.equal(WAKE_LOCK_TTL_MS, 180000);
+    const state = {};
+    assert.equal(isGpuWakeLocked(state, now), false);
+    acquireGpuWakeLock(state, now);
+    assert.equal(isGpuWakeLocked(state, now + 179000), true);
+    assert.equal(runpodStartBlockedByLock(state, now + 179000), true);
+    assert.equal(isGpuWakeLocked(state, now + 180000), false);
+    const locked = decideWakeAction({
+      state,
+      now: now + 1000,
+      pods: [],
+      force: false,
+      listOk: true,
+    });
+    assert.equal(locked.action, "wait");
+    assert.equal(locked.phase, "starting");
+    assert.equal(locked.reason, "cooldown");
+  });
+
+  it("concurrent later requests do not get a create action while locked", () => {
+    const state = acquireGpuWakeLock({}, now);
+    const a40 = {
+      id: "c7bc4h867c1x1q",
+      name: "nook-hybrid-trial-a40",
+      status: "EXITED",
+      gpu: { id: "NVIDIA A40" },
+      mounts: { network: [{ volumeId: VOLUME_ID, path: "/workspace" }] },
+    };
+    const decision = decideWakeAction({
+      state,
+      now: now + 5000,
+      pods: [a40],
+      preferredId: "c7bc4h867c1x1q",
+      listOk: true,
+    });
+    assert.equal(decision.action, "wait");
+    assert.notEqual(decision.action, "create_allowed");
+    assert.notEqual(decision.action, "resume");
+  });
+
+  it("reuses a RUNNING or CREATED A40 and will not allow a second create", () => {
+    const running = {
+      id: "live-a40",
+      name: "nook-hybrid-trial-a40",
+      status: "RUNNING",
+      gpu: { id: "NVIDIA A40" },
+      mounts: { network: [{ volumeId: VOLUME_ID, path: "/workspace" }] },
+    };
+    const created = {
+      id: "created-a40",
+      name: "nook-hybrid-trial-a40",
+      status: "CREATED",
+      gpuId: "NVIDIA A40",
+      createdAt: "2026-12-02T02:41:38Z",
+    };
+    const stopped = {
+      id: "c7bc4h867c1x1q",
+      name: "nook-hybrid-trial-a40",
+      status: "EXITED",
+      gpu: { id: "NVIDIA A40" },
+      networkVolumeId: VOLUME_ID,
+      createdAt: "2026-11-26T16:17:56Z",
+    };
+    const reuseRun = selectReusablePod([running, stopped]);
+    assert.equal(reuseRun.action, "reuse");
+    assert.equal(reuseRun.pod.id, "live-a40");
+    const reuseCreated = selectReusablePod([created, stopped]);
+    assert.equal(reuseCreated.action, "reuse");
+    assert.equal(reuseCreated.pod.id, "created-a40");
+    const decided = decideWakeAction({
+      state: {},
+      now,
+      pods: [running, created, stopped],
+      listOk: true,
+    });
+    assert.equal(decided.action, "reuse");
+    assert.notEqual(decided.action, "create_allowed");
+  });
+
+  it("resumes the unique volume-mounted STOPPED A40 instead of creating", () => {
+    const main = {
+      id: "c7bc4h867c1x1q",
+      name: "nook-hybrid-trial-a40",
+      status: "EXITED",
+      gpu: { id: "NVIDIA A40" },
+      mounts: { network: [{ volumeId: VOLUME_ID, path: "/workspace" }] },
+      createdAt: "2026-11-26T16:17:56Z",
+    };
+    const later = {
+      id: "d76k58vpx9uzf7",
+      name: "nook-hybrid-trial-a40",
+      status: "STOPPED",
+      gpu: { id: "NVIDIA A40" },
+      networkVolumeId: VOLUME_ID,
+      createdAt: "2026-12-02T02:41:37Z",
+    };
+    const h100 = {
+      id: "sd5mb75m4rk6yr",
+      name: "nook-hybrid-trial-h100-sxm",
+      status: "EXITED",
+      gpu: { id: "NVIDIA H100 80GB HBM3" },
+      networkVolumeId: VOLUME_ID,
+    };
+    const stray = {
+      id: "hupmwssi0x66u7",
+      name: "bitter_pink_gull",
+      status: "EXITED",
+      gpu: { id: "NVIDIA RTX A5000" },
+      networkVolumeId: VOLUME_ID,
+    };
+    const pick = selectReusablePod([later, h100, stray, main], {
+      preferredId: "bfcqdqgp5b5q6o",
+    });
+    assert.equal(pick.action, "resume");
+    assert.equal(pick.pod.id, "c7bc4h867c1x1q");
+    const decided = decideWakeAction({
+      state: {},
+      now,
+      pods: [later, h100, stray, main],
+      preferredId: "bfcqdqgp5b5q6o",
+      listOk: true,
+    });
+    assert.equal(decided.action, "resume");
+    assert.equal(decided.pod.id, "c7bc4h867c1x1q");
+  });
+
+  it("does not create when the pod list cannot be read", () => {
+    const decided = decideWakeAction({
+      state: {},
+      now,
+      pods: [],
+      listOk: false,
+    });
+    assert.equal(decided.action, "wait");
+    assert.equal(decided.reason, "list_failed");
+    assert.equal(decided.phase, "starting");
   });
 });

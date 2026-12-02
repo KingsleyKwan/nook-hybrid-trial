@@ -179,3 +179,41 @@ describe("GPU start persistence and surfacing", () => {
     assert.equal(grokOnlyTraffic("/api/chat", "POST", { message: "你好" }), true);
   });
 });
+
+describe("wake lock and list-before-create wiring", () => {
+  it("wakeOrCreate lists pods and uses the 180s lock before create/start", () => {
+    const fn = src.slice(
+      src.indexOf("async function wakeOrCreate"),
+      src.indexOf("async function maybeTerminateSuperseded"),
+    );
+    assert.match(fn, /decideWakeAction/);
+    assert.match(fn, /isGpuWakeLocked|runpodStartBlockedByLock/);
+    assert.match(fn, /GET", "\/v2\/pods"/);
+    assert.match(fn, /acquireGpuWakeLock/);
+    const createAt = fn.lastIndexOf("createPickedPod");
+    const listAt = fn.indexOf("/v2/pods");
+    assert.ok(listAt >= 0 && (createAt < 0 || listAt < createAt), "list pods before create");
+  });
+
+  it("requestGpuWake returns starting when the lock is held and does not skip persist", () => {
+    const fn = src.slice(
+      src.indexOf("async function requestGpuWake"),
+      src.indexOf("function gpuJobKind"),
+    );
+    assert.match(fn, /runpodStartBlockedByLock|isGpuWakeLocked/);
+    assert.match(fn, /phase: "starting"/);
+    const firstSave = fn.indexOf("await saveState");
+    const lockCheck = fn.search(/runpodStartBlockedByLock|isGpuWakeLocked/);
+    assert.ok(firstSave >= 0 && lockCheck > firstSave);
+  });
+
+  it("/api/status still does not call wakeOrCreate", () => {
+    const status = src.slice(
+      src.indexOf('if (pathname === "/api/status" && method === "GET")'),
+      src.indexOf('if (pathname === "/api/writers" && method === "GET")'),
+    );
+    assert.equal(status.includes("wakeOrCreate"), false);
+    assert.equal(status.includes("startPod("), false);
+    assert.equal(status.includes("createPickedPod"), false);
+  });
+});

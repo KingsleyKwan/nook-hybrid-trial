@@ -17,6 +17,7 @@ NO_ACTIVITY_MS = IDLE_CEILING_MS
 IMAGE_HOLD_MS = 15 * 60 * 1000
 UNUSUAL_MS = 3 * 60 * 60 * 1000
 LOGS_SINCE = "20m"
+BLIND_LOG_TTL_MS = 35 * 60 * 1000
 SECRET_VAL_RE = re.compile(r"(rpa_[A-Za-z0-9]+|Bearer\s+\S+)", re.I)
 IMAGE_RE = re.compile(
     r"(sdxl|image-gen|image-backend|image_gen|/api/image|txt2img|ip-?adapter|animagine|diffus)",
@@ -255,6 +256,81 @@ def classify(item):
             return "unexpected"
         return "allowed"
     return "unexpected"
+
+def gpu_class_key(item):
+    parts = []
+    gpu = item.get("gpu")
+    if isinstance(gpu, dict):
+        parts.extend([gpu.get("id") or "", gpu.get("name") or ""])
+    else:
+        parts.append(gpu or "")
+    parts.append(item.get("gpuId") or "")
+    parts.append(item.get("name") or "")
+    raw = " ".join(str(p) for p in parts).upper()
+    if "A40" in raw and "A4000" not in raw:
+        return "A40"
+    if "H100" in raw:
+        return "H100"
+    if "A5000" in raw:
+        return "A5000"
+    if "A100" in raw:
+        return "A100"
+    if "L40S" in raw:
+        return "L40S"
+    if "L40" in raw:
+        return "L40"
+    label = str(item.get("gpu") or item.get("gpuId") or "UNKNOWN").strip() or "UNKNOWN"
+    if isinstance(item.get("gpu"), dict):
+        label = str(item["gpu"].get("id") or item["gpu"].get("name") or label)
+    return label
+
+def mounts_trial_volume(item):
+    vols = item.get("volumeIds") or []
+    if VOLUME_ID in vols:
+        return True
+    if str(item.get("networkVolumeId") or "") == VOLUME_ID:
+        return True
+    return False
+
+def pick_duplicate_keeper(pods):
+    def sort_key(p):
+        vol = 0 if mounts_trial_volume(p) else 1
+        started = parse_iso(p.get("startedAt")) or datetime.max.replace(tzinfo=timezone.utc)
+        created = parse_iso(p.get("createdAt")) or started
+        return (vol, started, created, p.get("id") or "")
+    return sorted(pods, key=sort_key)[0]
+
+def duplicate_running_stop_plan(items, running_fn=None):
+    """If more than one pod of the same GPU class is RUNNING, keep one and Stop the rest."""
+    is_run = running_fn or is_running
+    groups = {}
+    for item in items or []:
+        if not is_run(item):
+            continue
+        if not item.get("id"):
+            continue
+        groups.setdefault(gpu_class_key(item), []).append(item)
+    keepers = []
+    stops = []
+    for _cls, group in groups.items():
+        if len(group) <= 1:
+            continue
+        keeper = pick_duplicate_keeper(group)
+        keepers.append(keeper)
+        for pod in group:
+            if pod.get("id") != keeper.get("id"):
+                stops.append(pod)
+    return keepers, stops
+
+def should_blind_log_stop(logs_ok, up_ms, ttl_ms=BLIND_LOG_TTL_MS):
+    if logs_ok:
+        return False
+    if up_ms is None:
+        return False
+    try:
+        return int(up_ms) >= int(ttl_ms)
+    except (TypeError, ValueError):
+        return False
 
 def describe_gpu(item):
     count = item.get("gpuCount") or 0
@@ -516,6 +592,41 @@ def main():
     reports = []
     actions = []
 
+    _keepers, duplicate_stops = duplicate_running_stop_plan(items)
+    duplicate_stop_ids = set()
+    for extra in duplicate_stops:
+        pid = extra.get("id")
+        if not pid or pid in STRAY_IDS:
+            # Stray cards are handled by the classify==stray Stop path, never started here.
+            continue
+        ok_stop, detail = stop_pod(pid)
+        if ok_stop:
+            duplicate_stop_ids.add(pid)
+        keeper = None
+        for cand in _keepers:
+            if gpu_class_key(cand) == gpu_class_key(extra):
+                keeper = cand
+                break
+        actions.append({
+            "id": pid,
+            "name": extra.get("name"),
+            "kind": "duplicate_running_stop",
+            "stopped": ok_stop,
+            "detail": scrub(detail),
+            "keptId": (keeper or {}).get("id"),
+            "startedAtHkt": fmt_hkt(parse_iso(extra.get("startedAt"))),
+        })
+        if ok_stop:
+            reports.append(
+                "發現同類顯示卡同時開咗超過 1 張，已即時 Stop 多餘嘅 %s（保留 %s）。沒有 Terminate，Volume %s 保留。"
+                % (label(extra), label(keeper) if keeper else "一張", VOLUME_ID)
+            )
+        else:
+            reports.append(
+                "發現同類顯示卡同時開咗超過 1 張，嘗試 Stop 多餘嘅 %s 失敗：%s。Volume %s 未動。"
+                % (label(extra), scrub(detail), VOLUME_ID)
+            )
+
     for item in items:
         running = is_running(item)
         needs = (not item.get("dataCenterId") or not item.get("volumeIds")) and (
@@ -526,6 +637,8 @@ def main():
         kind = classify(item)
         snap = safe_snapshot(item, kind)
         result["state"]["pods"].append(snap)
+        if item.get("id") in duplicate_stop_ids:
+            continue
         if not running:
             continue
 
@@ -590,6 +703,29 @@ def main():
 
         logs = recent_logs(item["id"])
         if not logs.get("ok"):
+            if should_blind_log_stop(False, up_ms):
+                ok_stop, detail = stop_pod(item["id"])
+                actions.append({
+                    "id": item.get("id"),
+                    "name": item.get("name"),
+                    "kind": "blind_log_timeout_stop",
+                    "stopped": ok_stop,
+                    "error": logs.get("error"),
+                    "detail": scrub(detail),
+                    "uptimeMs": up_ms,
+                    "ttlMs": BLIND_LOG_TTL_MS,
+                })
+                if ok_stop:
+                    reports.append(
+                        "%s 已運行 %s，讀唔到近期日誌（%s），已套用 35 分鐘盲測上限並 Stop（沒有 Terminate）。Volume %s 保留。"
+                        % (label(item), fmt_dur(up_ms), scrub(logs.get("error")), VOLUME_ID)
+                    )
+                else:
+                    reports.append(
+                        "%s 已運行 %s，讀唔到近期日誌（%s），已超過 35 分鐘盲測上限但 Stop 失敗：%s。Volume %s 未動。"
+                        % (label(item), fmt_dur(up_ms), scrub(logs.get("error")), scrub(detail), VOLUME_ID)
+                    )
+                continue
             actions.append({
                 "id": item.get("id"),
                 "name": item.get("name"),

@@ -5,6 +5,8 @@
  * generation or the local 7B writer. Safe to import from Node tests.
  */
 
+import { isGpuWakeLocked } from "./gpu-policy.js";
+
 export const WRITERS = Object.freeze([
   { id: "grok", label: "Grok 主筆", hint: "主寫" },
   { id: "local", label: "本機 7B", hint: "較快" },
@@ -129,4 +131,12 @@ export function isAppDocumentPath(pathname) {
     p === "/favicon.ico" ||
     p.startsWith("/static/")
   );
+}
+
+/**
+ * While a create/start is in flight or the 180s cooldown is held, the Worker
+ * must return 顯示卡開緊 and must not call the Runpod create/start API again.
+ */
+export function runpodStartBlockedByLock(state, now = Date.now()) {
+  return isGpuWakeLocked(state, now);
 }
