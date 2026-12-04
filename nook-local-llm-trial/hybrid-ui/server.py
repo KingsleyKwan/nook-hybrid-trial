@@ -12,8 +12,9 @@ share the owner companion history, identity, or long-term memory.
 from __future__ import annotations
 
 import json
-import subprocess
 import os
+import re
+import subprocess
 import sys
 import threading
 import time
@@ -499,7 +500,47 @@ def _private_memory_section() -> str:
     return ltm.private_memory_block(long_term_memory)
 
 
-def build_writer_user(user_turn: str, hist: list[dict]) -> str:
+STORY_MODE_INSTRUCTION = (
+    "【故事模式節拍】而家係互動故事模式：請帶出現場感同故事推進張力，喺回覆結尾另起一行附上一行 "
+    "<nook_choices>[\"選項一\",\"選項二\",\"選項三\"]</nook_choices>（三個簡短自然、12字以內嘅香港廣東話行動或回應選項）。"
+    "選項陣列唔好寫入可見正文。"
+)
+
+_CHOICES_RE = re.compile(r"<nook_choices>\s*(\[[\s\S]*?\])\s*</nook_choices>", re.I)
+_CHOICES_TAIL_RE = re.compile(r"<nook_choices>[\s\S]*$", re.I)
+
+
+def strip_story_choices(text: str) -> tuple[str, list[str]]:
+    raw = text or ""
+    choices: list[str] = []
+
+    def _keep(m: re.Match) -> str:
+        nonlocal choices
+        try:
+            arr = json.loads(m.group(1))
+            if isinstance(arr, list):
+                cleaned = [str(x).strip()[:28] for x in arr if str(x or "").strip()]
+                if cleaned:
+                    choices = cleaned[:3]
+        except json.JSONDecodeError:
+            pass
+        return ""
+
+    visible = _CHOICES_RE.sub(_keep, raw)
+    visible = _CHOICES_TAIL_RE.sub("", visible).strip()
+    return visible, choices
+
+
+def default_story_choices(turn_count: int = 0) -> list[str]:
+    sets = [
+        ["行去窗邊睇下出面", "問佢今晚值班攰唔攰", "遞杯暖水俾佢"],
+        ["細心留意佢嘅眼神", "同佢傾下醫院嘅舊事", "輕聲叫佢坐近啲"],
+        ["聽出佢話裡有話，追問一句", "打開病房微光燈", "陪佢靜靜聽一陣雨聲"],
+    ]
+    return list(sets[turn_count % len(sets)])
+
+
+def build_writer_user(user_turn: str, hist: list[dict], play_style: str = "companion") -> str:
     parts = [CHARACTER_BRIEF]
     if FEW_SHOTS.strip():
         parts.append(FEW_SHOTS.strip())
@@ -508,11 +549,12 @@ def build_writer_user(user_turn: str, hist: list[dict]) -> str:
     formatted = format_history(hist)
     if formatted:
         parts.append("【到而家嘅對話】\n" + formatted)
-    parts.append(f"【玩家呢一輪】\n{user_turn.strip()}\n\n" + SIDECAR_INSTRUCTION)
+    suffix = SIDECAR_INSTRUCTION + ("\n\n" + STORY_MODE_INSTRUCTION if play_style == "story" else "")
+    parts.append(f"【玩家呢一輪】\n{user_turn.strip()}\n\n" + suffix)
     return "\n\n".join(parts)
 
 
-def build_local_user(user_turn: str, hist: list[dict]) -> str:
+def build_local_user(user_turn: str, hist: list[dict], play_style: str = "companion") -> str:
     parts = [CHARACTER_BRIEF]
     if FEW_SHOTS.strip():
         parts.append(FEW_SHOTS.strip())
@@ -521,11 +563,10 @@ def build_local_user(user_turn: str, hist: list[dict]) -> str:
     formatted = format_history(hist)
     if formatted:
         parts.append("【到而家嘅對話】\n" + formatted)
-    parts.append(
-        f"【玩家呢一輪】\n{user_turn.strip()}\n\n"
-        + SIDECAR_INSTRUCTION
-        + "唔好覆述玩家對白當成自己講。"
-    )
+    suffix = SIDECAR_INSTRUCTION + "唔好覆述玩家對白當成自己講。"
+    if play_style == "story":
+        suffix += "\n\n" + STORY_MODE_INSTRUCTION
+    parts.append(f"【玩家呢一輪】\n{user_turn.strip()}\n\n" + suffix)
     return "\n\n".join(parts)
 
 
@@ -663,8 +704,13 @@ def finalize_turn_output(rec: dict, case_dir: Path, t0: float, user_turn: str) -
     """Strip any sidecar, maybe merge hidden state and memory, then persist the visible text."""
     global scene_state, long_term_memory
     rec["total_s"] = round(time.perf_counter() - t0, 2)
-    visible, delta, memory_delta = ltm.strip_private_sidecars(rec.get("final_text") or "")
+    visible_no_choices, choices = strip_story_choices(rec.get("final_text") or "")
+    visible, delta, memory_delta = ltm.strip_private_sidecars(visible_no_choices)
     rec["final_text"] = visible
+    if choices:
+        rec["story_choices"] = choices
+    elif rec.get("play_style") == "story" and rec.get("path") in CHARACTER_STATE_PATHS:
+        rec["story_choices"] = default_story_choices(len(history) // 2)
     if rec.get("path") in CHARACTER_STATE_PATHS:
         policy = meter_policy()
         previous = ss.clone_state(scene_state)
@@ -884,7 +930,7 @@ def enqueue_companion_auto_still() -> dict:
     return job
 
 
-def run_turn_events(user_turn: str, writer: str = "grok"):
+def run_turn_events(user_turn: str, writer: str = "grok", play_style: str = "companion"):
     """Yield SSE-style event dicts, then a final _rec with the internal record."""
     global turn_counter
     t0 = time.perf_counter()
@@ -894,6 +940,7 @@ def run_turn_events(user_turn: str, writer: str = "grok"):
     case_dir.mkdir(parents=True, exist_ok=True)
     rec = _blank_turn_rec(turn_id)
     rec["writer"] = chat_stream.normalize_writer(writer)
+    rec["play_style"] = "story" if play_style == "story" else "companion"
 
     hist_snapshot = list(history)
     pipe.write_text(case_dir / "user_turn.txt", user_turn)
@@ -919,9 +966,9 @@ def run_turn_events(user_turn: str, writer: str = "grok"):
         yield {"event": "_rec", "data": rec}
         return
 
-    writer_user = build_writer_user(user_turn, hist_snapshot)
+    writer_user = build_writer_user(user_turn, hist_snapshot, play_style=rec["play_style"])
     pipe.write_text(case_dir / "grok_write_assembled_prompt.txt", writer_user)
-    local_user = build_local_user(user_turn, hist_snapshot)
+    local_user = build_local_user(user_turn, hist_snapshot, play_style=rec["play_style"])
 
     def _proof_user(draft: str) -> str:
         return build_proofread_user(user_turn, draft, hist_snapshot)
@@ -952,10 +999,10 @@ def run_turn_events(user_turn: str, writer: str = "grok"):
     yield {"event": "_rec", "data": rec}
 
 
-def run_turn(user_turn: str, writer: str = "grok") -> dict:
+def run_turn(user_turn: str, writer: str = "grok", play_style: str = "companion") -> dict:
     """One hybrid turn. Reuses pipeline guard / classify / Grok / local calls."""
     rec: dict = {}
-    for ev in run_turn_events(user_turn, writer=writer):
+    for ev in run_turn_events(user_turn, writer=writer, play_style=play_style):
         if ev.get("event") == "_rec":
             rec = ev.get("data") or {}
     return rec
@@ -1016,9 +1063,12 @@ def public_status(account: dict | None = None) -> dict:
         return case_status(account)
     settings = img.load_settings()
     extra = _download_status()
+    play_style = "story" if account.get("play_style") == "story" else "companion"
     return {
         "ok": True,
         "mode": "companion",
+        "play_style": play_style,
+        "can_switch_mode": True,
         "account_id": "owner",
         "character": "林晚晴",
         "scene": "頂樓 VIP 病房",
@@ -1117,11 +1167,12 @@ def ime_set(*, engine: str | None = None, cycle: bool = False) -> dict:
 
 def to_client(rec: dict) -> dict:
     badge = badge_for(rec.get("path"), rec.get("proofread_refused"))
-    return {
+    clean_text, _ = strip_story_choices(_visible_text(rec.get("final_text") or ""))
+    out = {
         "ok": True,
         "turn_id": rec.get("turn_id"),
         "time_hkt": rec.get("time_hkt"),
-        "text": _visible_text(rec.get("final_text") or ""),
+        "text": clean_text,
         "path": rec.get("path"),
         "final_source": rec.get("final_source"),
         "badge": badge,
@@ -1132,6 +1183,11 @@ def to_client(rec: dict) -> dict:
         "live_nook_untouched": True,
         "puppet": rec.get("puppet") or public_puppet(),
     }
+    if rec.get("story_choices"):
+        out["story_choices"] = rec.get("story_choices")
+    if rec.get("play_style"):
+        out["play_style"] = rec.get("play_style")
+    return out
 
 
 def idle_watcher() -> None:
@@ -1318,26 +1374,31 @@ def case_status(account: dict) -> dict:
     view = case_play.load_view(LOGS, account)
     case = case_play.case_for(account)
     still = request_case_still(case, view.get("image_id"))
+    can_switch = bool(account.get("can_switch_mode"))
+    pub = dict(view["public"] or {})
+    if can_switch:
+        pub["can_switch_mode"] = True
     return {
         "ok": True,
         "mode": "case",
+        "can_switch_mode": can_switch,
         "account_id": account.get("id"),
         "nsfw": False,
         "live_nook_untouched": True,
-        "character": (view["public"].get("case") or {}).get("title") or "",
-        "scene": view["public"].get("act_title") or "",
+        "character": (pub.get("case") or {}).get("title") or "",
+        "scene": pub.get("act_title") or "",
         "history_turns": view.get("history_turns") or 0,
         "time_hkt": pipe.now_hkt(),
         "started_hkt": started_hkt,
         "settings": {
             "nsfw": False,
-            "auto_image": bool((view["public"] or {}).get("auto_image", True)),
+            "auto_image": bool(pub.get("auto_image", True)),
             "cover": True,
             "style": "",
         },
-        "case_state": view["public"],
-        "story_status": (view["public"] or {}).get("story_status"),
-        "illustrated_opening": (view["public"] or {}).get("illustrated_opening"),
+        "case_state": pub,
+        "story_status": pub.get("story_status"),
+        "illustrated_opening": pub.get("illustrated_opening"),
         "writers": chat_stream.public_writers(),
         "writer": "grok",
         "xai_api": pipe.xai_key_present(),
@@ -1585,11 +1646,40 @@ class Handler(BaseHTTPRequestHandler):
     def _need_login(self) -> bool:
         return gate.is_tunnel_request(self) and not gate.authorized(self)
 
-    def _account(self) -> dict:
+    def _owner_mode_cookie(self) -> str:
+        raw = self.headers.get("Cookie") or ""
+        for part in raw.split(";"):
+            k, sep, v = part.strip().partition("=")
+            if sep and k.strip() == "nook_owner_mode":
+                val = v.strip().lower()
+                if val in {"companion", "story", "case"}:
+                    return val
+        return "companion"
+
+    def _base_account(self) -> dict:
         return gate.account_for_handler(self)
 
+    def _account(self) -> dict:
+        base = self._base_account()
+        if base.get("id") != "owner" or base.get("mode") == "invalid":
+            return base
+        mode = self._owner_mode_cookie()
+        if mode == "case":
+            return {
+                "id": "owner-case",
+                "label": "主人（查案）",
+                "mode": "case",
+                "case_id": "sea-mist-inn",
+                "nsfw": False,
+                "can_switch_mode": True,
+            }
+        out = dict(base)
+        out["play_style"] = "story" if mode == "story" else "companion"
+        out["can_switch_mode"] = True
+        return out
+
     def _reject_invalid(self) -> bool:
-        if self._account().get("mode") != "invalid":
+        if self._base_account().get("mode") != "invalid":
             return False
         path = urlparse(self.path).path
         if path.startswith("/api/") or not self._want_html():
@@ -1756,7 +1846,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             view = case_play.load_view(LOGS, account)
             request_case_still(case_play.case_for(account), view.get("image_id"))
-            self._send_json(200, view["public"])
+            pub = dict(view["public"] or {})
+            if account.get("can_switch_mode"):
+                pub["can_switch_mode"] = True
+            self._send_json(200, pub)
             return
         if path == "/api/case/recap":
             if not self._require_case(account):
@@ -1866,6 +1959,55 @@ class Handler(BaseHTTPRequestHandler):
             return
         account = self._account()
         case_mode = account.get("mode") == "case"
+
+        if path == "/api/mode":
+            base = self._base_account()
+            if base.get("id") != "owner":
+                self._send_json(403, {"ok": False, "error": "呢個示範戶口只開放解謎模式。", "nsfw": False})
+                return
+            target = str(payload.get("mode") or "companion").strip().lower()
+            if target not in {"companion", "story", "case"}:
+                self._send_json(400, {"ok": False, "error": "未知嘅模式。"})
+                return
+            secure = "; Secure" if gate.request_is_https(self) else ""
+            cookie = f"nook_owner_mode={target}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000{secure}"
+            dest = "/case" if target == "case" else "/"
+            body = json.dumps(
+                {
+                    "ok": True,
+                    "mode": "case" if target == "case" else "companion",
+                    "play_style": target,
+                    "redirect": dest,
+                    "can_switch_mode": True,
+                },
+                ensure_ascii=False,
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Set-Cookie", cookie)
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path == "/api/case/inspect":
+            if not self._require_case(account):
+                return
+            spot_id = payload.get("spot_id")
+            if not isinstance(spot_id, str) or not spot_id.strip():
+                self._send_json(400, {"ok": False, "error": "請先揀一個要搜查嘅位置。"})
+                return
+            result = case_play.inspect(LOGS, account, spot_id.strip())
+            if result["status"] == 200:
+                if account.get("can_switch_mode") and isinstance(result["body"].get("state"), dict):
+                    result["body"]["state"]["can_switch_mode"] = True
+                result["body"]["still"] = request_case_still(
+                    case_play.case_for(account), result["body"].get("image_id")
+                )
+            self._send_json(result["status"], result["body"])
+            return
 
         if path == "/api/case/talk":
             if not self._require_case(account):
@@ -2110,12 +2252,15 @@ class Handler(BaseHTTPRequestHandler):
                     )
             return
 
+        play_style = str(payload.get("play_style") or account.get("play_style") or "companion").strip().lower()
+        if play_style != "story":
+            play_style = "companion"
         if not chat_lock.acquire(blocking=False):
             self._send_json(409, {"ok": False, "error": "上一輪仲處理緊，請稍等。"})
             return
         try:
             if not stream:
-                rec = run_turn(message, writer=writer)
+                rec = run_turn(message, writer=writer, play_style=play_style)
                 if rec.get("path") != "guard_refuse" and rec.get("final_text"):
                     history.append({"role": "user", "text": message})
                     history.append(
@@ -2136,7 +2281,7 @@ class Handler(BaseHTTPRequestHandler):
             self._start_sse()
             rec = {}
             done_payload = None
-            for ev in run_turn_events(message, writer=writer):
+            for ev in run_turn_events(message, writer=writer, play_style=play_style):
                 name = ev.get("event") or "message"
                 if name == "_rec":
                     rec = ev.get("data") or {}

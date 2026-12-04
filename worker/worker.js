@@ -62,6 +62,10 @@ import {
   buildXaiBody,
   initialCasePublic,
   companionOpening,
+  STORY_MODE_PROMPT,
+  stripStoryChoices,
+  defaultStoryChoices,
+  OFFPOD_INSPECTIONS,
   XAI_URL,
 } from "./offpod.js";
 import { lookupAsset } from "./static-assets.js";
@@ -1866,10 +1870,37 @@ function accountCookieHeader(token) {
   return `${COOKIE_ACCT}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_S}`;
 }
 
-async function accountFromRequest(env, request) {
+const COOKIE_OWNER_MODE = "nook_owner_mode";
+
+function ownerModeCookieHeader(mode) {
+  return `${COOKIE_OWNER_MODE}=${mode}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_S}`;
+}
+
+async function baseAccountFromRequest(env, request) {
   const token = cookieValue(request, COOKIE_ACCT);
   const parsed = await parseAccountToken(env, token);
   return parsed || ownerAccount();
+}
+
+async function accountFromRequest(env, request) {
+  const base = await baseAccountFromRequest(env, request);
+  if (!base || base.id !== "owner") return base;
+  const rawMode = String(cookieValue(request, COOKIE_OWNER_MODE) || "").trim().toLowerCase();
+  if (rawMode === "case") {
+    return {
+      id: "owner-case",
+      label: "主人（查案）",
+      mode: "case",
+      case_id: "sea-mist-inn",
+      nsfw: false,
+      can_switch_mode: true,
+    };
+  }
+  return {
+    ...base,
+    play_style: rawMode === "story" ? "story" : "companion",
+    can_switch_mode: true,
+  };
 }
 
 async function resolveAccountFromPin(pin, env) {
@@ -2604,6 +2635,17 @@ async function handleGrokChat(request, env, account, payload) {
   }
   messages.push({ role: "user", content: message });
 
+  const playStyle =
+    String((payload && payload.play_style) || (account && account.play_style) || "companion")
+      .trim()
+      .toLowerCase() === "story"
+      ? "story"
+      : "companion";
+  const storySystem =
+    playStyle === "story" && (!account || account.mode !== "case")
+      ? (buildXaiBody({ messages: [] }).messages[0].content || "") + "\n\n" + STORY_MODE_PROMPT
+      : undefined;
+
   const key = await getSecret(env, probe.name);
   let upstream;
   try {
@@ -2613,7 +2655,7 @@ async function handleGrokChat(request, env, account, payload) {
         authorization: "Bearer " + key,
         "content-type": "application/json",
       },
-      body: JSON.stringify(buildXaiBody({ messages, stream: wantsStream })),
+      body: JSON.stringify(buildXaiBody({ system: storySystem, messages, stream: wantsStream })),
     });
   } catch {
     return jsonResponse({ ok: false, error: "暫時連唔到 Grok，請稍後再試。", offpod: true }, 502);
@@ -2631,9 +2673,14 @@ async function handleGrokChat(request, env, account, payload) {
       (((data.choices || [])[0] || {}).message || {}).content ||
       (((data.choices || [])[0] || {}).text || "") ||
       "";
-    const { visible, storyStatus } = await applyOffpodStorySidecar(env, account, String(text || ""));
+    const stripped = stripStoryChoices(String(text || ""));
+    const { visible, storyStatus } = await applyOffpodStorySidecar(env, account, stripped.visible);
     const rec = grokClientPayload(visible || "（空白回覆）");
     if (storyStatus) rec.story_status = storyStatus;
+    if (stripped.choices.length) rec.story_choices = stripped.choices;
+    else if (playStyle === "story" && (!account || account.mode !== "case")) {
+      rec.story_choices = defaultStoryChoices(Math.floor(history.length / 2));
+    }
     if (visible) {
       history.push({ role: "user", text: message });
       history.push({ role: "assistant", text: visible, path: "grok_write" });
@@ -2683,9 +2730,14 @@ async function handleGrokChat(request, env, account, payload) {
       } catch {
         // fall through and finish with whatever we have
       }
-      const { visible, storyStatus } = await applyOffpodStorySidecar(env, account, acc.trim());
+      const stripped = stripStoryChoices(acc.trim());
+      const { visible, storyStatus } = await applyOffpodStorySidecar(env, account, stripped.visible);
       const done = grokClientPayload(visible || "（空白回覆）");
       if (storyStatus) done.story_status = storyStatus;
+      if (stripped.choices.length) done.story_choices = stripped.choices;
+      else if (playStyle === "story" && (!account || account.mode !== "case")) {
+        done.story_choices = defaultStoryChoices(Math.floor(history.length / 2));
+      }
       if (visible) {
         history.push({ role: "user", text: message });
         history.push({ role: "assistant", text: visible, path: "grok_write" });
@@ -2863,6 +2915,28 @@ async function handleOffpodApi(request, env, account, pathname, payload, ctx) {
     return jsonResponse({ ok: false, label: "", remote: true });
   }
 
+  if (pathname === "/api/mode" && method === "POST") {
+    const base = await baseAccountFromRequest(env, request);
+    if (!base || base.id !== "owner") {
+      return jsonResponse({ ok: false, error: "呢個示範戶口只開放解謎模式。", nsfw: false }, 403);
+    }
+    const target = String((payload && payload.mode) || "companion").trim().toLowerCase();
+    if (!["companion", "story", "case"].includes(target)) {
+      return jsonResponse({ ok: false, error: "未知嘅模式。" }, 400);
+    }
+    return jsonResponse(
+      {
+        ok: true,
+        mode: target === "case" ? "case" : "companion",
+        play_style: target,
+        redirect: target === "case" ? "/case" : "/",
+        can_switch_mode: true,
+      },
+      200,
+      { "set-cookie": ownerModeCookieHeader(target) },
+    );
+  }
+
   if (pathname === "/api/case" && method === "GET") {
     if (!account || account.mode !== "case") {
       return jsonResponse({ ok: false, error: "呢個戶口唔係案件模式。" }, 404);
@@ -2870,7 +2944,69 @@ async function handleOffpodApi(request, env, account, pathname, payload, ctx) {
     const view = initialCasePublic();
     const settings = await loadSettings(env, account);
     if (typeof settings.auto_image === "boolean") view.auto_image = settings.auto_image;
+    const inspected = await kvJson(env, "offpod:caseinspect:" + account.id, []);
+    const inspSet = new Set(Array.isArray(inspected) ? inspected : []);
+    view.inspections = OFFPOD_INSPECTIONS.map((s) => ({
+      id: s.id,
+      act: s.act,
+      label: s.label,
+      location: s.location,
+      inspected: inspSet.has(s.id),
+    }));
+    view.clues = OFFPOD_INSPECTIONS.filter((s) => inspSet.has(s.id)).map((s) => ({
+      id: s.clue_id,
+      name: s.clue_name,
+      detail: s.clue_detail,
+    }));
+    if (account.can_switch_mode) view.can_switch_mode = true;
     return jsonResponse(view);
+  }
+
+  if (pathname === "/api/case/inspect" && method === "POST") {
+    if (!account || account.mode !== "case") {
+      return jsonResponse({ ok: false, error: "呢個戶口唔係案件模式。" }, 404);
+    }
+    const spotId = String((payload && payload.spot_id) || "").trim();
+    const spot = OFFPOD_INSPECTIONS.find((s) => s.id === spotId);
+    if (!spot) {
+      return jsonResponse({ ok: false, error: "而家仲未搜查到呢個位置。", nsfw: false }, 400);
+    }
+    const key = "offpod:caseinspect:" + account.id;
+    const prev = await kvJson(env, key, []);
+    const list = Array.isArray(prev) ? prev : [];
+    const already = list.includes(spot.id);
+    if (!already) {
+      list.push(spot.id);
+      await kvPutJson(env, key, list);
+      const hist = await loadHistory(env, account);
+      hist.push({ role: "scene", kind: "inspection", text: spot.narration, act_id: "act1" });
+      await saveHistory(env, account, hist);
+    }
+    const inspSet = new Set(list);
+    const view = initialCasePublic();
+    view.inspections = OFFPOD_INSPECTIONS.map((s) => ({
+      id: s.id,
+      act: s.act,
+      label: s.label,
+      location: s.location,
+      inspected: inspSet.has(s.id),
+    }));
+    view.clues = OFFPOD_INSPECTIONS.filter((s) => inspSet.has(s.id)).map((s) => ({
+      id: s.clue_id,
+      name: s.clue_name,
+      detail: s.clue_detail,
+    }));
+    if (account.can_switch_mode) view.can_switch_mode = true;
+    return jsonResponse({
+      ok: true,
+      nsfw: false,
+      spot_id: spot.id,
+      label: spot.label,
+      narration: spot.narration,
+      discovered: already ? [] : [{ id: spot.clue_id, name: spot.clue_name, detail: spot.clue_detail }],
+      already_inspected: already,
+      state: view,
+    });
   }
 
   if (pathname === "/api/case/recap" && method === "GET") {

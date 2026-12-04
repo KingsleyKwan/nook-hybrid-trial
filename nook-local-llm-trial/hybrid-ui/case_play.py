@@ -338,6 +338,51 @@ def talk(logs: Path, account: dict, character_id: str) -> dict:
         }
 
 
+def inspect(logs: Path, account: dict, spot_id: str) -> dict:
+    store = store_for(logs, account.get("id") or "")
+    case = case_for(account)
+    with store.data_lock:
+        ensure(store, case)
+        state = store.state or {}
+        res = ce.inspect_spot(case, state, spot_id)
+        if not res.get("ok"):
+            return {
+                "status": 400,
+                "body": {
+                    "ok": False,
+                    "nsfw": False,
+                    "error": res.get("error") or "而家搜查唔到呢個位置。",
+                    "state": ce.public_state(case, state),
+                },
+            }
+        narration = str(res.get("narration") or "").strip()
+        if narration and not res.get("already_inspected"):
+            store.history.append(
+                {
+                    "role": "scene",
+                    "kind": "inspection",
+                    "text": narration,
+                    "act_id": state.get("act_id"),
+                }
+            )
+        state["nsfw"] = False
+        save_store(store)
+        return {
+            "status": 200,
+            "body": {
+                "ok": True,
+                "nsfw": False,
+                "spot_id": res.get("spot_id"),
+                "label": res.get("label"),
+                "narration": narration,
+                "discovered": res.get("discovered") or [],
+                "already_inspected": bool(res.get("already_inspected")),
+                "state": ce.public_state(case, state),
+                "image_id": ce.act_image_id(case, state),
+            },
+        }
+
+
 def _busy() -> dict:
     return {"status": 409, "body": {"ok": False, "error": "上一輪仲處理緊，請稍等。"}}
 

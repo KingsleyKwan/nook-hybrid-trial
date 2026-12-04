@@ -70,6 +70,7 @@ def new_state(case: dict | None = None, now: float | None = None) -> dict:
         "talking_to": None,
         "clues": [],
         "branches": [],
+        "inspected": [],
         "ended": False,
         "cleared": False,
         "ending": None,
@@ -128,6 +129,142 @@ def public_case(case: dict) -> dict:
     }
 
 
+DEFAULT_INSPECTIONS: dict[str, list[dict[str, Any]]] = {
+    "sea-mist-inn": [
+        {
+            "id": "spot_cold_tea",
+            "act": 1,
+            "label": "檢查已涼嘅茶",
+            "location": "西側練習室",
+            "clue_id": "cold_tea",
+            "narration": "{nar}你俯身湊近茶杯，茶面已經完全涼透。杯沿殘留住一陣極淡、帶少少苦澀嘅藥味，唔似單純嘅茶葉香。{/nar}",
+        },
+        {
+            "id": "spot_curtain_rod",
+            "act": 1,
+            "label": "睇窗邊銅杆",
+            "location": "西側練習室窗邊",
+            "clue_id": "curtain_rod",
+            "narration": "{nar}你走去暴雨拍打住嘅窗邊，抬頭睇嗰支鬆脫嘅窗簾銅杆。固定支架嘅螺絲位有新鮮劃痕，似係被人預先擰鬆，而唔係年久失修。{/nar}",
+        },
+        {
+            "id": "spot_locked_door",
+            "act": 1,
+            "label": "檢查房門鎖舌",
+            "location": "西側練習室門邊",
+            "clue_id": "locked_inside",
+            "narration": "{nar}你細心睇過門內嘅反鎖旋鈕，鎖舌完好，門框亦冇強行撬開嘅痕跡。發現當時房門確實由內反鎖，而後備匙一直擺喺櫃檯。{/nar}",
+        },
+        {
+            "id": "spot_sign_sheet",
+            "act": 2,
+            "label": "翻查匙牌簽收單",
+            "location": "大廳櫃檯",
+            "clue_id": "sign_sheet",
+            "narration": "{nar}你打開櫃檯抽屜裡嘅匙牌簽收簿。十九點嗰行「韋北交還後備匙」筆跡端正，但旁邊留低一下好淡嘅擦改痕跡，字勢同韋北唔似同一手。{/nar}",
+        },
+        {
+            "id": "spot_garden_shoes",
+            "act": 2,
+            "label": "觀察花園濕徑同鞋底",
+            "location": "走廊側窗",
+            "clue_id": "dry_shoes",
+            "narration": "{nar}窗外花園石徑早已被暴雨浸得透濕，但方念白嘅皮鞋底竟然乾乾淨淨，冇泥點亦冇水漬——佢發現現場嗰陣，並冇經過外面花園。{/nar}",
+        },
+        {
+            "id": "spot_attic_hatch",
+            "act": 3,
+            "label": "檢查天花活板",
+            "location": "西側練習室天花",
+            "clue_id": "attic_hatch",
+            "narration": "{nar}你借電筒照向練習室天花角半開嘅維修活板。木板邊緣有新擦出嚟嘅淺痕，一陣濕冷嘅閣樓風正從夾層漏落嚟，通道直通房間正上方。{/nar}",
+        },
+        {
+            "id": "spot_pharmacy_log",
+            "act": 4,
+            "label": "翻查藥房登記簿",
+            "location": "賬房",
+            "clue_id": "pharmacy_log",
+            "narration": "{nar}你喺賬房燈下翻開旅店備用藥品簿，今晚嗰一頁寫住「備用安眠藥水」少咗一劑，但領用人一欄留空。{/nar}",
+        },
+        {
+            "id": "spot_sale_draft",
+            "act": 4,
+            "label": "睇桌上意向草稿",
+            "location": "賬房書桌",
+            "clue_id": "sale_draft",
+            "narration": "{nar}書桌抽屜邊壓住一份未簽完嘅交易草稿，買家係海灣開發，賣方欄竟然已經寫咗裴慎言嘅名，海霧莊可能面臨被轉手。{/nar}",
+        },
+    ]
+}
+
+
+def _case_inspections(case: dict) -> list[dict]:
+    custom = case.get("inspections")
+    if isinstance(custom, list) and custom:
+        return list(custom)
+    return list(DEFAULT_INSPECTIONS.get(str(case.get("id") or ""), []))
+
+
+def available_inspections(case: dict, state: dict) -> list[dict]:
+    """Return safe, act-gated physical inspection spots (never reveals future acts or truth)."""
+    act_index = int(state.get("act_index") or 1)
+    have_clues = set(state.get("clues") or [])
+    inspected_set = set(state.get("inspected") or [])
+    out = []
+    for spot in _case_inspections(case):
+        spot_act = int(spot.get("act") or 1)
+        if spot_act > act_index:
+            continue
+        cid = spot.get("clue_id")
+        done = (spot.get("id") in inspected_set) or (bool(cid) and cid in have_clues)
+        out.append({
+            "id": spot.get("id"),
+            "act": spot_act,
+            "label": spot.get("label") or "",
+            "location": spot.get("location") or "",
+            "inspected": bool(done),
+        })
+    return out
+
+
+def inspect_spot(case: dict, state: dict, spot_id: str) -> dict:
+    """Inspect a scene spot in the current or earlier act, unlocking its safe physical clue."""
+    if state.get("ended"):
+        return {"ok": False, "error": "案件已經結束，可以打開劇情回顧。"}
+    act_index = int(state.get("act_index") or 1)
+    spot = next((s for s in _case_inspections(case) if s.get("id") == spot_id), None)
+    if not spot or int(spot.get("act") or 1) > act_index:
+        return {"ok": False, "error": "而家仲未搜查到呢個位置。"}
+    inspected_list = list(state.get("inspected") or [])
+    already = spot_id in inspected_list
+    if not already:
+        inspected_list.append(spot_id)
+        state["inspected"] = inspected_list
+    discovered: list[dict] = []
+    cid = spot.get("clue_id")
+    if isinstance(cid, str) and cid:
+        if discover_clue(case, state, cid):
+            clue_obj = next((c for c in (case.get("clues") or []) if c.get("id") == cid), None)
+            if clue_obj:
+                discovered.append({
+                    "id": clue_obj.get("id"),
+                    "name": clue_obj.get("name"),
+                    "detail": clue_obj.get("detail"),
+                })
+    loc = spot.get("location")
+    if isinstance(loc, str) and loc.strip():
+        state["ledger"] = ststatus.merge_ledger(state.get("ledger"), {"location": loc.strip()})
+    return {
+        "ok": True,
+        "spot_id": spot_id,
+        "label": spot.get("label") or "",
+        "narration": spot.get("narration") or "",
+        "discovered": discovered,
+        "already_inspected": already,
+    }
+
+
 def public_state(case: dict, state: dict) -> dict:
     act = _act_by_id(case, state.get("act_id") or "") or {}
     clues_out = []
@@ -148,6 +285,7 @@ def public_state(case: dict, state: dict) -> dict:
                 "title": br.get("title"),
                 "note": br.get("note"),
             })
+    turns_need, _secs_need = _trigger(case)
     payload = {
         "ok": True,
         "mode": "case",
@@ -155,16 +293,20 @@ def public_state(case: dict, state: dict) -> dict:
         "case": public_case(case),
         "act_id": state.get("act_id"),
         "act_index": state.get("act_index"),
+        "acts_total": len(_acts(case)),
         "act_title": act.get("title") or "",
         "allow_accuse": bool(act.get("allow_accuse") or act.get("is_final") or state.get("ended")),
         "is_final": bool(act.get("is_final")),
         "talking_to": state.get("talking_to"),
         "clues": clues_out,
+        "total_clues": len(case.get("clues") or []),
         "branches": branches_out,
+        "inspections": available_inspections(case, state),
         "ended": bool(state.get("ended")),
         "cleared": bool(state.get("cleared")),
         "ending": state.get("ending"),
         "user_turns_in_act": int(state.get("user_turns_in_act") or 0),
+        "turns_per_act": turns_need,
         "story_status": ststatus.case_panel(case, state),
         "opening_seen": bool(state.get("opening_seen")),
         "illustrated_opening": public_illustrated_opening(case, state),
@@ -371,6 +513,17 @@ def recap(case: dict, state: dict) -> dict:
             "note": br.get("note"),
             "taken": br.get("id") in have_b,
         })
+    win = case.get("win") or {}
+    req_points = win.get("require_points") or []
+    hit_set = set(state.get("found_points") or [])
+    point_summary = [
+        {
+            "id": str(pt.get("id") or ""),
+            "need": str(pt.get("need") or ""),
+            "hit": str(pt.get("id") or "") in hit_set,
+        }
+        for pt in req_points
+    ]
     return {
         "available": True,
         "cleared": bool(state.get("cleared")),
@@ -385,6 +538,9 @@ def recap(case: dict, state: dict) -> dict:
         "branches": branches,
         "accusation": state.get("accusation"),
         "found_points": list(state.get("found_points") or []),
+        "required_points_count": int(win.get("min_points") or 3),
+        "total_points_count": len(req_points),
+        "point_summary": point_summary,
     }
 
 
@@ -488,6 +644,8 @@ def sanitize_state(raw: dict | None, case: dict) -> dict:
     out["clues"] = [c for c in (raw.get("clues") or []) if c in known_c]
     known_b = {b.get("id") for b in (case.get("branches") or [])}
     out["branches"] = [b for b in (raw.get("branches") or []) if b in known_b]
+    known_s = {s.get("id") for s in _case_inspections(case)}
+    out["inspected"] = [s for s in (raw.get("inspected") or []) if s in known_s]
     out["ended"] = bool(raw.get("ended"))
     out["cleared"] = bool(raw.get("cleared")) and out["ended"]
     ending = raw.get("ending")

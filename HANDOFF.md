@@ -19,10 +19,10 @@
 
 | 項目 | 狀態 |
 | --- | --- |
-| GitHub `main`（撰寫時） | 本次 `[grok-bot]` 部署紀錄 commit（父 commit `32f07c6` 三項小修補） |
+| GitHub `main`（撰寫時） | `[antigravity]` 統一模式大廳（角色陪伴／故事模式／解謎模式）、解謎現場搜查、同非阻塞「邊出文邊出圖」升級（父 commit `76095e1`） |
 | 唯一主卡 | Runpod A40 pod `c7bc4h867c1x1q`（2026-11-26 建立，掛住網路磁碟 `caibw5rf7f`），停機 |
-| 線上試驗 Worker | `hybrid-ui` **v22**（version id `7a329474-bc89-42ef-abe3-831a63c31792`），2026-12-04 15:23 香港時間，100% 流量。v21（`5d1ce5dd-7240-447d-b133-00066d3d8b4b`，15:22 香港時間）是三項小修補的 content-only PUT；v22 是之後的「只改設定」綁定更新，程式內容與 v21 相同 |
-| 只在程式碼、未部署的功能 | **沒有**：`32f07c6` 的三項小修補已部署（v21，現為 v22）。線上程式內容含 `handleJobStatusPoll` 與 `offpod:scene:` 標記，確認不是 v20 的重新發布。 |
+| 線上試驗 Worker | `hybrid-ui` **v22**（version id `7a329474-bc89-42ef-abe3-831a63c31792`），2026-12-04 15:23 香港時間，100% 流量（程式內容為 `32f07c6`） |
+| 只在程式碼、未部署的功能 | **有（本次 `[antigravity]` 升級，未部署 Worker）**：Owner 統一模式大廳（`POST /api/mode`、`nook_owner_mode` cookie，支援角色陪伴／故事模式／解謎模式切換，Demo PIN 維持鎖定 403 隔離）、故事模式章節進度條＋`<nook_choices>` 互動分支選項、解謎模式分幕現場搜查熱點（`POST /api/case/inspect`）＋線索進度條＋發現線索提示＋推論線索引導＋破案評分卡、以及非阻塞「邊寫邊畫」出圖 shimmer 卡與即時繪圖狀態標記。已用 `node worker/bundle-static-assets.mjs` 重新打包 `worker/static-assets.js`；測試：Worker 84 通過、Python `hybrid-ui` 新增 6 項全部通過（現有 100/101，缺 untracked `.bak` 檔不變）、巡查 5 通過。 |
 | 網路磁碟 | `caibw5rf7f`（`similar_red_grouse`，40GB，鎖定 CA-MTL-1），保留 |
 | 流浪卡 | A5000 `hupmwssi0x66u7`（`bitter_pink_gull`），永不啟動 |
 | 正式版 Nook | 1.0.1，不動 |

@@ -4,6 +4,6 @@
   "type": "module",
   "description": "PIN-gated wake + proxy + idle-stop Worker for the private Nook hybrid trial on Runpod",
   "scripts": {
-    "test": "node --test gpu-policy.test.js worker.pin.test.js worker.stream.test.js worker.whitescreen.test.js worker.defer-gpu.test.js free-image.test.js worker.job-poll.test.js story-status.test.js"
+    "test": "node --test gpu-policy.test.js worker.pin.test.js worker.stream.test.js worker.whitescreen.test.js worker.defer-gpu.test.js free-image.test.js worker.job-poll.test.js story-status.test.js worker.multimode.test.js"
   }
 }

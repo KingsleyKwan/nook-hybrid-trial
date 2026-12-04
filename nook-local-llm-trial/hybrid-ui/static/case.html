@@ -800,6 +800,193 @@
     }
     .prelude-actions { display: flex; gap: 10px; width: min(920px, 100%); justify-content: space-between; align-items: center; }
     .img-quiet { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+
+    /* Header actions & Owner Mode Hub (hidden for demo accounts) */
+    .header-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+    .mode-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(228, 184, 106, 0.14);
+      border: 1px solid rgba(228, 184, 106, 0.42);
+      color: var(--lamp);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .mode-pill:hover { border-color: var(--lamp); background: rgba(228, 184, 106, 0.22); }
+    .mode-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--lamp); }
+
+    /* Live still overlay & smooth transition */
+    .still img { transition: opacity 0.35s ease; }
+    .still-overlay {
+      position: absolute;
+      left: 12px; right: 12px; top: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .still-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px;
+      background: rgba(9, 16, 22, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(168, 198, 206, 0.28);
+      color: var(--mist);
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+    }
+    .still-badge.is-drawing {
+      border-color: rgba(228, 184, 106, 0.55);
+      color: var(--lamp);
+    }
+    @keyframes casePulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+    .pulse-dot {
+      width: 6px; height: 6px; border-radius: 999px; background: var(--lamp);
+      animation: casePulse 1.3s ease-in-out infinite;
+    }
+
+    /* Interactive Scene Investigation Bar */
+    .inspect-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+    }
+    .inspect-bar::-webkit-scrollbar { display: none; }
+    .inspect-bar[hidden] { display: none !important; }
+    .inspect-label {
+      flex: 0 0 auto;
+      font-size: 11.5px;
+      color: var(--lamp);
+      letter-spacing: 0.08em;
+      font-weight: 600;
+      padding-right: 2px;
+    }
+    .inspect-spot {
+      flex: 0 0 auto;
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(23, 40, 51, 0.88);
+      color: var(--mist);
+      border: 1px solid rgba(228, 184, 106, 0.34);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+    .inspect-spot:hover { border-color: var(--lamp); background: rgba(35, 56, 70, 0.94); transform: translateY(-1px); }
+    .inspect-spot.is-done {
+      border-color: rgba(126, 184, 178, 0.36);
+      color: var(--tide);
+      background: rgba(18, 34, 42, 0.72);
+    }
+
+    /* Notebook progress bar */
+    .nb-progress {
+      height: 3px;
+      background: rgba(168, 198, 206, 0.14);
+      overflow: hidden;
+    }
+    .nb-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--tide), var(--lamp));
+      transition: width 0.35s ease;
+    }
+
+    /* Deduction helper pills inside #accuse */
+    .deduce-hints {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+    }
+    .deduce-pill {
+      background: rgba(14, 26, 34, 0.9);
+      color: var(--tide);
+      border: 1px solid rgba(126, 184, 178, 0.32);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+    }
+    .deduce-pill:hover { border-color: var(--lamp); color: var(--lamp); }
+    .recap-score {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin: 8px 0 10px; padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(14, 26, 34, 0.85);
+      border: 1px solid rgba(228, 184, 106, 0.28);
+      font-size: 12.5px;
+    }
+    .recap-score strong { color: var(--lamp); }
+    .point-list { margin: 4px 0 8px; padding-left: 18px; font-size: 13px; }
+    .point-hit { color: var(--tide); }
+    .point-miss { color: var(--muted); }
+
+    /* Clue Discovery Toast */
+    .clue-toast {
+      position: fixed;
+      left: 50%;
+      top: max(14px, env(safe-area-inset-top, 0px));
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 60;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(16, 30, 40, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--lamp);
+      color: var(--lamp);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .clue-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Unified Mode Hub modal for Owner */
+    .mode-hub {
+      display: none; position: fixed; inset: 0; z-index: 55;
+      background: rgba(5, 10, 14, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: flex-end; justify-content: center; padding: 14px;
+    }
+    .mode-hub.open { display: flex; }
+    @media (min-width: 640px) { .mode-hub { align-items: center; } }
+    .mode-hub-card {
+      width: min(520px, 100%);
+      background: linear-gradient(180deg, rgba(22, 37, 48, 0.97), rgba(11, 20, 28, 0.98));
+      border: 1px solid rgba(228, 184, 106, 0.34);
+      border-radius: 20px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+    .mode-hub-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .mode-hub-head h2 { margin: 0; font-size: 16px; color: var(--lamp); }
+    .mode-hub-sub { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+    .mode-cards { display: flex; flex-direction: column; gap: 10px; }
+    .mode-card {
+      display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%;
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(23, 40, 51, 0.78);
+      border: 1px solid var(--line); color: var(--text);
+    }
+    .mode-card:hover { border-color: var(--lamp); }
+    .mode-card.is-current { border-color: var(--lamp); background: rgba(48, 54, 42, 0.72); }
+    .mode-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mode-card-title { font-weight: 650; font-size: 15px; color: var(--lamp); }
+    .mode-card-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(228, 184, 106, 0.4); color: var(--lamp); }
+    .mode-card.is-current .mode-card-badge { background: var(--lamp); color: #1b1408; font-weight: 650; }
+    .mode-card-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -810,7 +997,13 @@
         <h1 id="case-title">海霧莊的最後練習</h1>
         <div id="act-title">暴雨叩門</div>
       </div>
-      <button type="button" class="linkish" id="reset">開新對話</button>
+      <div class="header-actions">
+        <button type="button" class="mode-pill" id="mode-hub-btn" hidden aria-haspopup="dialog" title="切換陪伴、故事或解謎模式">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span>解謎 ▾</span>
+        </button>
+        <button type="button" class="linkish" id="reset">開新對話</button>
+      </div>
     </header>
 
     <p id="ending-note" class="ending-note" hidden></p>
@@ -824,6 +1017,7 @@
         <div class="roster" id="roster"></div>
     <details class="notebook" id="notebook">
       <summary><span class="nb-title">線索簿</span><span class="nb-count" id="clue-count"></span></summary>
+      <div class="nb-progress"><div class="nb-progress-fill" id="nb-progress-fill"></div></div>
       <div id="clues"></div>
       <div id="branches"></div>
     </details>
@@ -831,6 +1025,13 @@
 
       <div class="story">
     <div class="still" id="still">
+      <div class="still-overlay">
+        <span class="still-badge" id="still-act-badge">第 1 幕 · 暴雨叩門</span>
+        <span class="still-badge is-drawing" id="still-draw-badge" hidden>
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="still-draw-text">繪製現場中…</span>
+        </span>
+      </div>
       <img id="still-img" alt="海霧莊而家呢一幕" hidden />
       <div class="window" id="still-ph">
         <svg viewBox="0 0 1200 800" role="img" aria-label="雨夜窗前">
@@ -852,6 +1053,7 @@
         <p>雨打緊窗。圖準備好就會換上。</p>
       </div>
     </div>
+    <div class="inspect-bar" id="inspect-bar" hidden aria-label="搜查現場"></div>
     <p class="img-quiet" id="img-quiet" hidden></p>
     <aside class="ledger-panel" id="ledger-panel" aria-label="查案手記">
       <h2 id="ledger-title">查案手記</h2>
@@ -865,7 +1067,10 @@
       <label>你認為係邊個
         <select id="culprit"></select>
       </label>
-      <label>來龍去脈
+      <label>點一下引用已搵到嘅線索（幫你組織推論）
+        <div class="deduce-hints" id="deduce-hints"></div>
+      </label>
+      <label>來龍去脈（建議涵蓋：藥茶、密室通道、偽裝意外、動機）
         <textarea id="explanation" rows="4" placeholder="用自己嘅話講件事點樣發生"></textarea>
       </label>
       <div class="row">
@@ -877,6 +1082,7 @@
         <p id="statusline"></p>
     <div class="chip-row-case">
       <button type="button" class="chip on" id="btn-auto" aria-pressed="true" title="每一輪回覆後自動出新場面，會多用 GPU">自動出圖 開</button>
+      <button type="button" class="chip" id="btn-redraw-case" title="立即按最新劇情重繪呢一幕">重繪此幕</button>
     </div>
     <div class="composer-dock">
       <form class="composer" id="form">
@@ -900,6 +1106,8 @@
       <aside class="rail rail-case" aria-label="案件回顧">
     <section id="recap" hidden>
       <h2>劇情回顧</h2>
+      <div class="recap-score" id="recap-score" hidden></div>
+      <ul class="point-list" id="recap-points" hidden></ul>
       <p id="recap-intro"></p>
       <h3>兇手</h3>
       <p id="recap-culprit"></p>
@@ -920,6 +1128,39 @@
       </div>
     </section>
       </aside>
+    </div>
+  </div>
+  <div class="clue-toast" id="clue-toast" role="status" aria-live="polite"></div>
+  <div class="mode-hub" id="mode-hub" hidden role="dialog" aria-modal="true" aria-label="Nook 模式大廳">
+    <div class="mode-hub-card">
+      <div class="mode-hub-head">
+        <h2>Nook · 切換模式</h2>
+        <button type="button" class="ghost" id="mode-hub-close">關閉</button>
+      </div>
+      <p class="mode-hub-sub">同一個現場，自由切換角色陪伴、互動故事章節或原創閉室解謎。對話紀錄各自獨立。</p>
+      <div class="mode-cards">
+        <button type="button" class="mode-card" data-mode="companion">
+          <div class="mode-card-top">
+            <span class="mode-card-title">角色陪伴 · 林晚晴</span>
+            <span class="mode-card-badge">自由陪伴</span>
+          </div>
+          <div class="mode-card-desc">頂樓 VIP 病房。自由廣東話傾計、長期記憶延續，一邊對話一邊自動生成插畫。</div>
+        </button>
+        <button type="button" class="mode-card" data-mode="story">
+          <div class="mode-card-top">
+            <span class="mode-card-title">故事模式 · 雨夜章節</span>
+            <span class="mode-card-badge">互動分支</span>
+          </div>
+          <div class="mode-card-desc">帶章節推進同每輪三個互動選擇分支，一邊推進劇情張力、一邊即時配出插畫。</div>
+        </button>
+        <button type="button" class="mode-card is-current" data-mode="case">
+          <div class="mode-card-top">
+            <span class="mode-card-title">解謎模式 · 海霧莊的最後練習</span>
+            <span class="mode-card-badge">目前模式</span>
+          </div>
+          <div class="mode-card-desc">懸崖旅店暴雨密室案。搜查現場熱點、盤問五位嫌疑人、收集線索簿並提出推論破案。</div>
+        </button>
+      </div>
     </div>
   </div>
   <div class="prelude" id="prelude" hidden>
@@ -1026,8 +1267,21 @@
       }
     }
 
-    async function queueMomentStill() {
-      if (!autoImageOn) return;
+    function setStillDrawing(on, label) {
+      const badge = document.getElementById("still-draw-badge");
+      const txt = document.getElementById("still-draw-text");
+      if (!badge) return;
+      if (on) {
+        if (txt) txt.textContent = label || "繪製現場中…";
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
+
+    async function queueMomentStill(force) {
+      if (!autoImageOn && !force) return;
+      setStillDrawing(true, "繪製現場中…");
       try {
         const r = await fetch("/api/case/still", {
           method: "POST",
@@ -1037,7 +1291,25 @@
         const info = await r.json().catch(() => ({}));
         applyStill(info);
         if (info && info.message) setStatus(info.message);
-      } catch (e) { /* keep previous still */ }
+        if (info && info.job_id && info.status !== "ready") {
+          setStillDrawing(true, info.message || "新一幕繪製中…");
+          pollGenericJob(info.job_id, (d) => {
+            const tick = gpuStatusText(d);
+            if (tick) setStillDrawing(true, tick);
+          }).then((done) => {
+            setStillDrawing(false);
+            if (done && done.status === "done" && done.image_url) {
+              applyStill({ status: "ready", placeholder: false, image_url: done.image_url });
+            } else {
+              refreshStill().catch(() => {});
+            }
+          }).catch(() => setStillDrawing(false));
+        } else {
+          setStillDrawing(false);
+        }
+      } catch (e) {
+        setStillDrawing(false);
+      }
     }
 
     async function finishOpening() {
@@ -1320,12 +1592,122 @@
       }
     }
 
+    let knownClueIds = new Set();
+    let toastTimer = null;
+
+    function showClueToast(msg) {
+      const el = document.getElementById("clue-toast");
+      if (!el || !msg) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function renderDeduceHints(clues) {
+      const box = document.getElementById("deduce-hints");
+      if (!box) return;
+      if (!clues || !clues.length) {
+        box.innerHTML = '<span class="muted" style="font-size:12px;">仲未搵到線索，可以先搜查現場或盤問人物。</span>';
+        return;
+      }
+      box.innerHTML = "";
+      for (const c of clues) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "deduce-pill";
+        btn.textContent = "+ " + (c.name || "");
+        btn.addEventListener("click", () => {
+          const cur = explanation.value || "";
+          const snippet = (c.name || "") + "（" + (c.detail || "") + "）";
+          explanation.value = cur ? (cur + (cur.endsWith("。") || cur.endsWith("\n") ? "" : "，") + snippet) : snippet;
+          explanation.focus();
+        });
+        box.appendChild(btn);
+      }
+    }
+
+    function renderInspections(next) {
+      const bar = document.getElementById("inspect-bar");
+      if (!bar) return;
+      const list = Array.isArray(next.inspections) ? next.inspections : [];
+      if (!list.length || next.ended) {
+        bar.hidden = true;
+        bar.innerHTML = "";
+        return;
+      }
+      bar.hidden = false;
+      bar.innerHTML = '<span class="inspect-label">搜查現場</span>';
+      for (const spot of list) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "inspect-spot" + (spot.inspected ? " is-done" : "");
+        btn.textContent = (spot.inspected ? "✓ " : "🔎 ") + (spot.label || "");
+        btn.title = spot.location ? ("位置：" + spot.location) : (spot.label || "");
+        btn.addEventListener("click", () => inspectSpot(spot.id));
+        bar.appendChild(btn);
+      }
+    }
+
+    async function inspectSpot(spotId) {
+      if (busy || (state && state.ended)) return;
+      busy = true;
+      setStatus("搜查現場中……");
+      try {
+        const r = await fetch("/api/case/inspect", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ spot_id: spotId })
+        });
+        const data = await readJson(r);
+        if (!data) return;
+        if (!r.ok || data.ok === false) {
+          setStatus(data.error || "而家搜查唔到呢個位置。", true);
+          return;
+        }
+        if (data.state) {
+          sig = stateSig(data.state);
+          applyState(data.state);
+        }
+        if (data.still) applyStill(data.still);
+        await loadHistory();
+        if (Array.isArray(data.discovered) && data.discovered.length) {
+          const names = data.discovered.map((c) => c.name).filter(Boolean).join("、");
+          showClueToast("✦ 發現新線索：" + names);
+          setStatus("已記錄新線索：" + names);
+        } else if (data.already_inspected) {
+          setStatus("呢個位置你之前已經檢查過。");
+        } else {
+          setStatus("");
+        }
+      } catch (e) {
+        setStatus("連唔到伺服器", true);
+      } finally {
+        busy = false;
+      }
+    }
+
     function renderClues(next) {
       const clues = next.clues || [];
+      const total = Number(next.total_clues || 10);
       const countEl = document.getElementById("clue-count");
-      if (countEl) countEl.textContent = clues.length ? String(clues.length) : "";
+      if (countEl) countEl.textContent = clues.length + " / " + total;
+      const fill = document.getElementById("nb-progress-fill");
+      if (fill) {
+        const pct = total > 0 ? Math.min(100, Math.round((clues.length / total) * 100)) : 0;
+        fill.style.width = pct + "%";
+      }
+      if (knownClueIds.size > 0) {
+        for (const c of clues) {
+          if (c && c.id && !knownClueIds.has(c.id)) {
+            showClueToast("✦ 發現新線索：" + (c.name || ""));
+          }
+        }
+      }
+      knownClueIds = new Set(clues.map((c) => c && c.id).filter(Boolean));
+      renderDeduceHints(clues);
       if (!clues.length) {
-        cluesEl.innerHTML = '<p class="muted">未有線索。同人傾偈，或者觀察現場。</p>';
+        cluesEl.innerHTML = '<p class="muted">未有線索。同人傾偈，或者撳上面「搜查現場」。</p>';
       } else {
         cluesEl.innerHTML = clues.map((clue) =>
           '<div class="clue"><strong>' + escapeHtml(clue.name || "") + "</strong><div>" +
@@ -1371,10 +1753,18 @@
       if (!next) return;
       state = next;
       titleEl.textContent = (next.case && next.case.title) || "海霧莊的最後練習";
-      actEl.textContent = next.act_title || "";
+      const actNum = next.act_index || 1;
+      const actTotal = next.acts_total || 5;
+      const actLabel = "第 " + actNum + "/" + actTotal + " 幕 · " + (next.act_title || "");
+      actEl.textContent = actLabel;
+      const stillBadge = document.getElementById("still-act-badge");
+      if (stillBadge) stillBadge.textContent = actLabel;
       document.title = titleEl.textContent;
+      const hubBtn = document.getElementById("mode-hub-btn");
+      if (hubBtn) hubBtn.hidden = !next.can_switch_mode;
       renderRoster(next);
       renderClues(next);
+      renderInspections(next);
       renderLedger(next.story_status);
       if (typeof next.auto_image === "boolean") {
         autoImageOn = next.auto_image;
@@ -1394,7 +1784,8 @@
 
     function stateSig(next) {
       const clueIds = (next.clues || []).map((c) => c.id).join(",");
-      return [next.act_id, next.ended, next.cleared, next.talking_to, clueIds, next.allow_accuse].join("|");
+      const inspIds = (next.inspections || []).filter((s) => s.inspected).map((s) => s.id).join(",");
+      return [next.act_id, next.ended, next.cleared, next.talking_to, clueIds, inspIds, next.allow_accuse].join("|");
     }
 
     function applyStill(info) {
@@ -1407,6 +1798,9 @@
           quiet.hidden = true;
           quiet.textContent = "";
         }
+      }
+      if (info && info.status === "ready" && !info.placeholder) {
+        setStillDrawing(false);
       }
       const readyUrl = (info && info.status === "ready" && !info.placeholder && info.image_url) ? info.image_url : null;
       const keepUrl = (info && info.image_url && (info.kept_previous || info.status !== "ready")) ? info.image_url : null;
@@ -1504,6 +1898,22 @@
     function fillRecap(data) {
       endingNote.hidden = false;
       endingNote.textContent = data.cleared ? "你破咗呢宗案。" : "呢宗案未破。下面仍然係完整劇情。";
+      const scoreEl = document.getElementById("recap-score");
+      const ptsEl = document.getElementById("recap-points");
+      if (scoreEl && Array.isArray(data.point_summary) && data.point_summary.length) {
+        const hitCount = data.point_summary.filter((p) => p.hit).length;
+        const totalPts = data.total_points_count || data.point_summary.length;
+        const rank = data.cleared ? (hitCount >= totalPts ? "完美破案" : "成功破案") : "懸案待續";
+        scoreEl.hidden = false;
+        scoreEl.innerHTML = "<strong>" + escapeHtml(rank) + "</strong><span>推理關鍵點：" + hitCount + " / " + totalPts + "</span>";
+        if (ptsEl) {
+          ptsEl.hidden = false;
+          ptsEl.innerHTML = data.point_summary.map((p) =>
+            '<li class="' + (p.hit ? "point-hit" : "point-miss") + '">' +
+            (p.hit ? "✓ " : "○ ") + escapeHtml(p.need || "") + "</li>"
+          ).join("");
+        }
+      }
       document.getElementById("recap-intro").textContent = data.intro || "";
       document.getElementById("recap-culprit").textContent = data.culprit || "";
       document.getElementById("recap-method").textContent = data.method || "";
@@ -1845,6 +2255,59 @@
             body: JSON.stringify({ auto_image: autoImageOn })
           });
         } catch (e) { /* keep local toggle */ }
+      });
+    }
+    const btnRedrawCase = document.getElementById("btn-redraw-case");
+    if (btnRedrawCase) {
+      btnRedrawCase.addEventListener("click", () => queueMomentStill(true));
+    }
+
+    const modeHub = document.getElementById("mode-hub");
+    const modeHubBtn = document.getElementById("mode-hub-btn");
+    const modeHubClose = document.getElementById("mode-hub-close");
+    function openModeHub() {
+      if (!modeHub) return;
+      modeHub.hidden = false;
+      modeHub.classList.add("open");
+    }
+    function closeModeHub() {
+      if (!modeHub) return;
+      modeHub.classList.remove("open");
+      modeHub.hidden = true;
+    }
+    async function switchMode(target) {
+      if (!target || target === "case") {
+        closeModeHub();
+        return;
+      }
+      try {
+        const r = await fetch("/api/mode", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ mode: target })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data || data.ok === false) {
+          setStatus((data && data.error) || "暫時切換唔到模式。", true);
+          return;
+        }
+        closeModeHub();
+        location.assign(data.redirect || "/");
+      } catch (e) {
+        setStatus("連唔到伺服器", true);
+      }
+    }
+    if (modeHubBtn) modeHubBtn.addEventListener("click", openModeHub);
+    if (modeHubClose) modeHubClose.addEventListener("click", closeModeHub);
+    if (modeHub) {
+      modeHub.addEventListener("click", (ev) => {
+        if (ev.target === modeHub) closeModeHub();
+      });
+      modeHub.querySelectorAll(".mode-card").forEach((card) => {
+        card.addEventListener("click", () => switchMode(card.getAttribute("data-mode")));
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && modeHub.classList.contains("open")) closeModeHub();
       });
     }
 

@@ -136,22 +136,35 @@
       min-height: 0;
       pointer-events: none;
     }
-    .bubble { max-width: 92%; }
+    @keyframes bubbleIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bubble {
+      max-width: 92%;
+      animation: bubbleIn 0.22s ease-out both;
+    }
     .bubble.user {
       align-self: flex-end;
-      background: var(--user);
-      border: 1px solid rgba(201,162,122,0.12);
+      background: rgba(36, 49, 66, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(201,162,122,0.18);
       border-radius: 16px 16px 4px 16px;
       padding: 10px 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
     }
     .bubble.assistant {
       align-self: flex-start;
-      background: var(--bg-elev);
-      border: 1px solid var(--line);
+      background: rgba(20, 28, 36, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(201, 162, 122, 0.26);
       border-radius: 4px 16px 16px 16px;
       padding: 12px 14px 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
-    .who { font-size: 12px; color: var(--gold); margin-bottom: 4px; }
+    .who { font-size: 12px; color: var(--gold); margin-bottom: 4px; letter-spacing: 0.04em; }
     .body { white-space: pre-wrap; word-break: break-word; }
     .meta {
       margin-top: 8px;
@@ -592,6 +605,225 @@
     .suggest-chip:hover, .suggest-chip:focus { border-color: var(--gold); outline: none; }
     .suggest-chip:disabled { opacity: 0.5; cursor: wait; }
     .img-quiet { color: var(--muted); font-size: 12px; margin: 0 0 4px; }
+
+    /* Unified Nook Mode Hub, Story Mode Bar, and live simultaneous drawing card */
+    .mode-pill {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(201, 162, 122, 0.12);
+      border: 1px solid rgba(201, 162, 122, 0.38);
+      color: var(--gold-2);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mode-pill:hover, .mode-pill:focus { border-color: var(--gold); background: rgba(201, 162, 122, 0.2); outline: none; }
+    .mode-pill .mode-dot {
+      width: 6px; height: 6px; border-radius: 999px; background: var(--gold);
+      box-shadow: 0 0 8px rgba(201, 162, 122, 0.7);
+    }
+    .story-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 6px 0 2px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(20, 28, 36, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(201, 162, 122, 0.28);
+      font-size: 12px;
+    }
+    .story-bar[hidden] { display: none !important; }
+    .story-bar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .story-tag {
+      flex: 0 0 auto;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(201, 162, 122, 0.18);
+      color: var(--gold-2);
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+    .story-chapter { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .story-dots { display: flex; gap: 4px; flex: 0 0 auto; }
+    .story-dots span {
+      width: 6px; height: 6px; border-radius: 999px;
+      background: rgba(201, 162, 122, 0.24);
+      transition: background 0.25s ease, transform 0.25s ease;
+    }
+    .story-dots span.is-active { background: var(--gold); transform: scale(1.18); }
+
+    .live-draw-pill {
+      align-self: flex-end;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0 0;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(20, 28, 36, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(201, 162, 122, 0.38);
+      color: var(--gold-2);
+      font-size: 11.5px;
+      flex: 0 0 auto;
+    }
+    .live-draw-pill[hidden] { display: none !important; }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+    .live-draw-dot {
+      width: 7px; height: 7px; border-radius: 999px; background: var(--gold);
+      animation: pulseDot 1.3s ease-in-out infinite;
+    }
+
+    @keyframes sceneShimmer {
+      0% { background-position: -220% 0; }
+      100% { background-position: 220% 0; }
+    }
+    .bubble.scene.is-loading {
+      background: rgba(20, 28, 36, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(201, 162, 122, 0.32);
+    }
+    .scene-skeleton {
+      width: min(260px, 72vw);
+      aspect-ratio: 3 / 4;
+      max-height: 22vh;
+      border-radius: 10px;
+      margin-top: 6px;
+      border: 1px solid rgba(201, 162, 122, 0.22);
+      background:
+        linear-gradient(110deg, rgba(27,37,48,0.85) 25%, rgba(201,162,122,0.16) 50%, rgba(27,37,48,0.85) 75%);
+      background-size: 220% 100%;
+      animation: sceneShimmer 2.1s linear infinite;
+      display: flex;
+      align-items: flex-end;
+      padding: 10px;
+    }
+    .scene-skeleton-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--gold-2);
+      background: rgba(11, 16, 22, 0.72);
+      border: 1px solid rgba(201, 162, 122, 0.26);
+      border-radius: 999px;
+      padding: 3px 10px;
+    }
+
+    .mode-hub {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(6, 10, 16, 0.74);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: flex-end;
+      justify-content: center;
+      padding: 14px;
+    }
+    .mode-hub.open { display: flex; }
+    @media (min-width: 640px) {
+      .mode-hub { align-items: center; }
+    }
+    .mode-hub-card {
+      width: min(520px, 100%);
+      background: linear-gradient(180deg, rgba(22, 31, 41, 0.97), rgba(12, 18, 25, 0.98));
+      border: 1px solid rgba(201, 162, 122, 0.34);
+      border-radius: 20px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+    .mode-hub-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mode-hub-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+      color: var(--gold-2);
+      letter-spacing: 0.06em;
+    }
+    .mode-hub-sub {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .mode-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mode-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: rgba(27, 37, 48, 0.72);
+      border: 1px solid rgba(201, 162, 122, 0.22);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease;
+    }
+    .mode-card:hover, .mode-card:focus {
+      border-color: var(--gold);
+      background: rgba(34, 46, 59, 0.88);
+      transform: translateY(-1px);
+      outline: none;
+    }
+    .mode-card.is-current {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(201, 162, 122, 0.16), rgba(20, 28, 36, 0.88));
+      box-shadow: inset 0 0 0 1px rgba(201, 162, 122, 0.28);
+    }
+    .mode-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mode-card-title { font-weight: 650; font-size: 15px; color: var(--gold-2); }
+    .mode-card-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 162, 122, 0.35);
+      color: var(--gold);
+    }
+    .mode-card.is-current .mode-card-badge {
+      background: var(--gold);
+      color: #1a120a;
+      border-color: var(--gold);
+      font-weight: 650;
+    }
+    .mode-card-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -604,6 +836,11 @@
     <header>
       <div class="header-row">
         <button type="button" class="header-name" id="header-toggle" aria-expanded="false" title="顯示或收起說明">林晚晴</button>
+        <button type="button" class="mode-pill" id="mode-hub-btn" aria-haspopup="dialog" title="切換陪伴、故事或解謎模式">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="mode-pill-label">陪伴</span>
+          <span aria-hidden="true">▾</span>
+        </button>
         <span id="statusline">準備就緒</span>
         <button type="button" class="linkish" id="reset">開新對話</button>
       </div>
@@ -616,6 +853,19 @@
         </div>
       </div>
     </header>
+    <div class="story-bar" id="story-bar" hidden>
+      <div class="story-bar-left">
+        <span class="story-tag">故事模式</span>
+        <span class="story-chapter" id="story-chapter">第一章 · 雨夜值班</span>
+      </div>
+      <div class="story-dots" id="story-dots" aria-hidden="true">
+        <span class="is-active"></span><span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="live-draw-pill" id="live-draw-pill" hidden>
+      <span class="live-draw-dot" aria-hidden="true"></span>
+      <span id="live-draw-text">邊寫邊畫緊呢一幕……</span>
+    </div>
     <p class="img-quiet" id="img-quiet" hidden></p>
     <aside class="ledger-panel is-collapsed" id="ledger-panel" aria-label="現場手記" aria-expanded="false" title="撳一下展開或收起現場手記">
       <h2 id="ledger-title">現場手記</h2>
@@ -664,6 +914,38 @@
       <div class="cand-grid" id="cand-grid"></div>
       <div class="picker-actions">
         <button type="button" class="chip" id="picker-close">關閉</button>
+      </div>
+    </div>
+  </div>
+  <div class="mode-hub" id="mode-hub" hidden role="dialog" aria-modal="true" aria-label="Nook 模式大廳">
+    <div class="mode-hub-card">
+      <div class="mode-hub-head">
+        <h2>Nook · 切換模式</h2>
+        <button type="button" class="chip" id="mode-hub-close">關閉</button>
+      </div>
+      <p class="mode-hub-sub">同一個現場，自由切換自由陪伴、互動章節故事，或原創閉室解謎。對話紀錄各自獨立保存。</p>
+      <div class="mode-cards">
+        <button type="button" class="mode-card is-current" data-mode="companion">
+          <div class="mode-card-top">
+            <span class="mode-card-title">角色陪伴 · 林晚晴</span>
+            <span class="mode-card-badge" data-badge="companion">目前模式</span>
+          </div>
+          <div class="mode-card-desc">頂樓 VIP 病房。自由廣東話傾計、長期記憶延續，一邊對話一邊自動生成場面圖。</div>
+        </button>
+        <button type="button" class="mode-card" data-mode="story">
+          <div class="mode-card-top">
+            <span class="mode-card-title">故事模式 · 雨夜章節</span>
+            <span class="mode-card-badge" data-badge="story">互動分支</span>
+          </div>
+          <div class="mode-card-desc">帶章節推進同每輪三個互動選擇分支，一邊推進劇情張力、一邊即時配出場面插畫。</div>
+        </button>
+        <button type="button" class="mode-card" data-mode="case">
+          <div class="mode-card-top">
+            <span class="mode-card-title">解謎模式 · 海霧莊的最後練習</span>
+            <span class="mode-card-badge" data-badge="case">原創推理</span>
+          </div>
+          <div class="mode-card-desc">懸崖旅店暴雨密室案。搜查現場熱點、盤問五位嫌疑人、收集線索簿並提出推論破案。</div>
+        </button>
       </div>
     </div>
   </div>
@@ -915,6 +1197,8 @@
         .replace(/<nook_memory>[\s\S]*$/gi, "")
         .replace(/<nook_status>[\s\S]*?<\/nook_status>/gi, "")
         .replace(/<nook_status>[\s\S]*$/gi, "")
+        .replace(/<nook_choices>[\s\S]*?<\/nook_choices>/gi, "")
+        .replace(/<nook_choices>[\s\S]*$/gi, "")
         .trim();
     }
 
@@ -1356,6 +1640,7 @@
         else img = " · 生圖尚未安裝";
         if (s.settings) applySettings(s.settings);
         if (s.identity) applyIdentity(s.identity);
+        if (s.play_style && typeof applyPlayStyle === "function") applyPlayStyle(s.play_style);
         if (s.puppet && s.puppet.image_url && !puppetPoll) applyPuppet(s.puppet, { silentStatus: true });
         if (s.story_status) renderLedger(s.story_status);
         if (s.illustrated_opening && !window.__preludeShown) {
@@ -1556,7 +1841,7 @@
         const r = await fetchRetry("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
-          body: JSON.stringify({ message: text, writer: writer, stream: true })
+          body: JSON.stringify({ message: text, writer: writer, stream: true, play_style: playStyle })
         });
         const ct = (r.headers.get("content-type") || "").toLowerCase();
         const applyFinal = (data) => {
@@ -1572,6 +1857,12 @@
           }
           if (data.story_status) renderLedger(data.story_status);
           if (data.puppet) applyPuppet(data.puppet);
+          if (typeof updateStoryProgress === "function") updateStoryProgress();
+          if (playStyle === "story" && Array.isArray(data.story_choices) && data.story_choices.length) {
+            renderSuggestChips(data.story_choices);
+          } else if (playStyle === "story") {
+            renderSuggestChips(defaultStoryChips());
+          }
           if (autoImageOn && (identReady || nsfwOn)) requestScene({ silent: true });
         };
         if (!ct.includes("text/event-stream")) {
@@ -1875,14 +2166,43 @@
       picker.hidden = true;
     });
 
+    function setLiveDrawIndicator(active, label) {
+      const pill = document.getElementById("live-draw-pill");
+      const txt = document.getElementById("live-draw-text");
+      if (!pill) return;
+      if (active) {
+        if (txt) txt.textContent = label || "邊寫邊畫緊呢一幕……";
+        pill.hidden = false;
+      } else {
+        pill.hidden = true;
+      }
+    }
+
+    function makeSceneLoadingCard(initialText) {
+      const card = document.createElement("div");
+      card.className = "bubble scene is-loading";
+      card.innerHTML =
+        '<div class="who">呢個場面</div>' +
+        '<div class="scene-skeleton"><span class="scene-skeleton-label">' +
+        '<span class="live-draw-dot" aria-hidden="true"></span>' +
+        '<span class="scene-loading-text">' + escapeHtml(initialText || "正在為呢一幕出圖…") + "</span>" +
+        "</span></div>";
+      card.setLabel = (msg) => {
+        const el = card.querySelector(".scene-loading-text");
+        if (el && msg) el.textContent = msg;
+      };
+      return card;
+    }
+
     function requestRedrawScene(hint) {
-      if (busy || imageJobActive) return;
+      if (imageJobActive) return;
       requestScene({ silent: true, hint: hint || "" });
     }
 
     async function requestScene(opts) {
       const silent = opts && opts.silent;
       if (busy && !silent) return;
+      if (silent && imageJobActive) return;
       if (!identReady) {
         if (nsfwOn) {
           // NSFW stills try free public APIs with the locked cafe look first.
@@ -1907,21 +2227,22 @@
         ? String(opts.hint || "").trim()
         : (silent ? "" : (input.value || "").trim());
       if (!silent && !(opts && Object.prototype.hasOwnProperty.call(opts, "hint"))) input.value = "";
-      busy = true;
+      if (!silent) busy = true;
       beginImageJob();
       btnScene.disabled = true;
-      const thinking = document.createElement("div");
-      thinking.className = "bubble scene typing";
-      thinking.textContent = "正在為呢一幕出圖…";
+      const startLabel = nsfwOn ? "免費出圖緊……" : "邊寫邊畫緊呢一幕……";
+      const thinking = makeSceneLoadingCard(startLabel);
       log.appendChild(thinking);
       scrollToLatest();
-      statusline.textContent = nsfwOn ? "免費出圖緊……" : "出圖中…";
+      if (!busy) statusline.textContent = nsfwOn ? "免費出圖緊……" : "出圖中…";
+      setLiveDrawIndicator(true, startLabel);
       try {
         await reloginIfNeeded();
         let { r, data } = await postJson("/api/image", { hint: hint });
         if (data && data.message) {
-          thinking.textContent = data.message;
-          statusline.textContent = data.message;
+          thinking.setLabel(data.message);
+          setLiveDrawIndicator(true, data.message);
+          if (!busy) statusline.textContent = data.message;
         }
         if (data && data.status === "needs_identity") {
           thinking.remove();
@@ -1938,7 +2259,11 @@
         }
         let done = await pollJob(data.job_id, (d) => {
           const msg = gpuStatusText(d);
-          if (msg) { thinking.textContent = msg; statusline.textContent = msg; }
+          if (msg) {
+            thinking.setLabel(msg);
+            setLiveDrawIndicator(true, msg);
+            if (!busy) statusline.textContent = msg;
+          }
         });
         if (done && (done.retry || done.status === "retry")) {
           await reloginIfNeeded();
@@ -1947,7 +2272,11 @@
           if (data && data.job_id) {
             done = await pollJob(data.job_id, (d) => {
               const msg = gpuStatusText(d);
-              if (msg) { thinking.textContent = msg; statusline.textContent = msg; }
+              if (msg) {
+                thinking.setLabel(msg);
+                setLiveDrawIndicator(true, msg);
+                if (!busy) statusline.textContent = msg;
+              }
             });
           }
         }
@@ -1963,8 +2292,9 @@
         addBubble("scene", "出圖連線失敗：" + netErrorMessage(e), { badge: { label: "錯誤", kind: "error" } });
       } finally {
         endImageJob();
-        busy = false;
+        if (!silent) busy = false;
         btnScene.disabled = false;
+        if (!imageJobActive) setLiveDrawIndicator(false);
         refreshStatus();
       }
     }
@@ -2065,9 +2395,120 @@
       toggleSetting("style", next);
     });
 
+    let playStyle = "companion";
+    const STORY_CHAPTERS = [
+      "第一章 · 雨夜值班",
+      "第二章 · 窗邊細語",
+      "第三章 · 心事微光",
+      "第四章 · 破曉之前"
+    ];
+    const STORY_CHIP_SETS = [
+      ["行去窗邊睇下出面", "問佢今晚值班攰唔攰", "遞杯暖水俾佢"],
+      ["細心留意佢嘅眼神", "同佢傾下醫院嘅舊事", "輕聲叫佢坐近啲"],
+      ["聽出佢話裡有話，追問一句", "打開病房微光燈", "陪佢靜靜聽一陣雨聲"]
+    ];
+    function defaultStoryChips() {
+      const turns = allHistory.filter((m) => m && m.role === "user").length;
+      return STORY_CHIP_SETS[turns % STORY_CHIP_SETS.length];
+    }
+    function updateStoryProgress() {
+      const bar = document.getElementById("story-bar");
+      const chapEl = document.getElementById("story-chapter");
+      const dotsEl = document.getElementById("story-dots");
+      if (!bar) return;
+      if (playStyle !== "story") {
+        bar.hidden = true;
+        return;
+      }
+      bar.hidden = false;
+      const turns = allHistory.filter((m) => m && m.role === "user").length;
+      const idx = Math.min(STORY_CHAPTERS.length - 1, Math.floor(turns / 3));
+      if (chapEl) chapEl.textContent = STORY_CHAPTERS[idx];
+      if (dotsEl) {
+        const dots = dotsEl.querySelectorAll("span");
+        dots.forEach((d, i) => d.classList.toggle("is-active", i <= idx));
+      }
+    }
+    function applyPlayStyle(style) {
+      playStyle = (style === "story") ? "story" : "companion";
+      const label = document.getElementById("mode-pill-label");
+      if (label) label.textContent = playStyle === "story" ? "故事" : "陪伴";
+      const hub = document.getElementById("mode-hub");
+      if (hub) {
+        hub.querySelectorAll(".mode-card").forEach((card) => {
+          const m = card.getAttribute("data-mode");
+          const current = m === playStyle;
+          card.classList.toggle("is-current", current);
+          const badge = card.querySelector(".mode-card-badge");
+          if (badge) {
+            if (current) badge.textContent = "目前模式";
+            else if (m === "companion") badge.textContent = "自由陪伴";
+            else if (m === "story") badge.textContent = "互動分支";
+            else if (m === "case") badge.textContent = "原創推理";
+          }
+        });
+      }
+      updateStoryProgress();
+    }
+    const modeHub = document.getElementById("mode-hub");
+    const modeHubBtn = document.getElementById("mode-hub-btn");
+    const modeHubClose = document.getElementById("mode-hub-close");
+    function openModeHub() {
+      if (!modeHub) return;
+      applyPlayStyle(playStyle);
+      modeHub.hidden = false;
+      modeHub.classList.add("open");
+    }
+    function closeModeHub() {
+      if (!modeHub) return;
+      modeHub.classList.remove("open");
+      modeHub.hidden = true;
+    }
+    async function switchMode(target) {
+      if (!target) return;
+      try {
+        const { r, data } = await postJson("/api/mode", { mode: target });
+        if (!r.ok || !data || data.ok === false) {
+          if (statusline) statusline.textContent = (data && data.error) || "暫時切換唔到模式。";
+          return;
+        }
+        closeModeHub();
+        if (target === "case") {
+          location.assign(data.redirect || "/case");
+          return;
+        }
+        applyPlayStyle(target);
+        if (target === "story" && allHistory.length) {
+          renderSuggestChips(defaultStoryChips());
+        } else if (target === "companion" && allHistory.length) {
+          hideSuggestChips();
+        }
+        if (statusline && !busy) {
+          statusline.textContent = target === "story" ? "已切換去故事模式 · 互動章節" : "已切換去角色陪伴模式";
+        }
+      } catch (e) {
+        if (statusline) statusline.textContent = netErrorMessage(e);
+      }
+    }
+    if (modeHubBtn) modeHubBtn.addEventListener("click", openModeHub);
+    if (modeHubClose) modeHubClose.addEventListener("click", closeModeHub);
+    if (modeHub) {
+      modeHub.addEventListener("click", (ev) => {
+        if (ev.target === modeHub) closeModeHub();
+      });
+      modeHub.querySelectorAll(".mode-card").forEach((card) => {
+        card.addEventListener("click", () => switchMode(card.getAttribute("data-mode")));
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && modeHub.classList.contains("open")) closeModeHub();
+      });
+    }
+
     refreshStatus();
     refreshIme();
     loadHistory().finally(() => {
+      updateStoryProgress();
+      if (playStyle === "story" && allHistory.length) renderSuggestChips(defaultStoryChips());
       scrollToLatest();
       input.focus();
     });

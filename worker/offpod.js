@@ -96,8 +96,83 @@ export function companionOpening() {
   };
 }
 
+export const STORY_MODE_PROMPT =
+  "【故事模式節拍】而家係互動故事模式：請帶出現場感同故事推進張力，喺回覆結尾另起一行附上一行 " +
+  "<nook_choices>[\"選項一\",\"選項二\",\"選項三\"]</nook_choices>（三個簡短自然、12字以內嘅香港廣東話行動或回應選項）。" +
+  "選項陣列唔好寫入可見正文。";
+
+export function stripStoryChoices(text) {
+  const raw = String(text || "");
+  let choices = [];
+  let visible = raw.replace(/<nook_choices>\s*(\[[\s\S]*?\])\s*<\/nook_choices>/gi, (_m, arrRaw) => {
+    try {
+      const arr = JSON.parse(arrRaw);
+      if (Array.isArray(arr)) {
+        const cleaned = arr.map((x) => String(x || "").trim().slice(0, 28)).filter(Boolean);
+        if (cleaned.length) choices = cleaned.slice(0, 3);
+      }
+    } catch {}
+    return "";
+  });
+  visible = visible.replace(/<nook_choices>[\s\S]*$/gi, "").trim();
+  return { visible, choices };
+}
+
+export function defaultStoryChoices(turnCount = 0) {
+  const sets = [
+    ["行去窗邊睇下出面", "問佢今晚值班攰唔攰", "遞杯暖水俾佢"],
+    ["細心留意佢嘅眼神", "同佢傾下醫院嘅舊事", "輕聲叫佢坐近啲"],
+    ["聽出佢話裡有話，追問一句", "打開病房微光燈", "陪佢靜靜聽一陣雨聲"],
+  ];
+  return [...sets[Math.abs(Number(turnCount) || 0) % sets.length]];
+}
+
+export const OFFPOD_INSPECTIONS = [
+  {
+    id: "spot_cold_tea",
+    act: 1,
+    label: "檢查已涼嘅茶",
+    location: "西側練習室",
+    clue_id: "cold_tea",
+    clue_name: "已涼嘅茶",
+    clue_detail: "杯沿有淺藥味，唔係單純茶葉。",
+    narration: "{nar}你俯身湊近茶杯，茶面已經完全涼透。杯沿殘留住一陣極淡、帶少少苦澀嘅藥味，唔似單純嘅茶葉香。{/nar}",
+  },
+  {
+    id: "spot_curtain_rod",
+    act: 1,
+    label: "睇窗邊銅杆",
+    location: "西側練習室窗邊",
+    clue_id: "curtain_rod",
+    clue_name: "鬆脫嘅窗簾銅杆",
+    clue_detail: "固定螺絲似乎被提前擰鬆，唔似單純年久失修。",
+    narration: "{nar}你走去暴雨拍打住嘅窗邊，抬頭睇嗰支鬆脫嘅窗簾銅杆。固定支架嘅螺絲位有新鮮劃痕，似係被人預先擰鬆，而唔係年久失修。{/nar}",
+  },
+  {
+    id: "spot_locked_door",
+    act: 1,
+    label: "檢查房門鎖舌",
+    location: "西側練習室門邊",
+    clue_id: "locked_inside",
+    clue_name: "由內反鎖嘅門",
+    clue_detail: "發現時門由內鎖住，後備匙在櫃檯。",
+    narration: "{nar}你細心睇過門內嘅反鎖旋鈕，鎖舌完好，門框亦冇強行撬開嘅痕跡。發現當時房門確實由內反鎖，而後備匙一直擺喺櫃檯。{/nar}",
+  },
+];
+
 export function initialCasePublic() {
-  return JSON.parse(JSON.stringify(OFFPOD_DATA.case_public || {}));
+  const base = JSON.parse(JSON.stringify(OFFPOD_DATA.case_public || {}));
+  base.acts_total = (base.case && Array.isArray(base.case.acts) && base.case.acts.length) || 5;
+  base.total_clues = 10;
+  base.turns_per_act = (base.case && base.case.act_trigger && base.case.act_trigger.user_turns) || 6;
+  base.inspections = OFFPOD_INSPECTIONS.map((s) => ({
+    id: s.id,
+    act: s.act,
+    label: s.label,
+    location: s.location,
+    inspected: false,
+  }));
+  return base;
 }
 
 export function offpodStatus({ account, settings, historyTurns, xaiPresent, gpu, openingSeen, nowHkt, storyStatus }) {
@@ -107,9 +182,12 @@ export function offpodStatus({ account, settings, historyTurns, xaiPresent, gpu,
   if (mode === "case") {
     const view = initialCasePublic();
     if (typeof settings?.auto_image === "boolean") view.auto_image = settings.auto_image;
+    const canSwitch = !!(account && account.can_switch_mode);
+    if (canSwitch) view.can_switch_mode = true;
     return {
       ok: true,
       mode: "case",
+      can_switch_mode: canSwitch,
       account_id: account && account.id,
       nsfw: false,
       live_nook_untouched: true,
@@ -137,9 +215,12 @@ export function offpodStatus({ account, settings, historyTurns, xaiPresent, gpu,
       busy: false,
     };
   }
+  const playStyle = account && account.play_style === "story" ? "story" : "companion";
   return {
     ok: true,
     mode: "companion",
+    play_style: playStyle,
+    can_switch_mode: true,
     account_id: (account && account.id) || "owner",
     character: "林晚晴",
     scene: "頂樓 VIP 病房",
