@@ -2294,7 +2294,7 @@ async function persistFreeResult(env, account, job, result) {
 async function advanceFreeJob(env, state, job, ctx, account, { allowGpuWake = true } = {}) {
   if (!job || job.gpu_fallback || job.status === "done" || job.status === "error") return job;
   if (job.freeLockUntil && Date.now() < job.freeLockUntil) return job;
-  job.freeLockUntil = Date.now() + 120000;
+  job.freeLockUntil = Date.now() + 25000;
   job.status = "running";
   await putJob(env, job);
   try {
@@ -2305,6 +2305,7 @@ async function advanceFreeJob(env, state, job, ctx, account, { allowGpuWake = tr
         nsfwOn: job.nsfwOn !== false,
         cover: !!(job.payload && job.payload.cover),
         apiKey: await hordeKeyFromEnv(env),
+        hordeId: job.hordeId || undefined,
         onStatus: async (tick) => {
           job.phase = tick.phase || job.phase;
           job.provider = tick.phase === "horde_wait" ? "horde" : tick.phase || job.provider;
@@ -2317,6 +2318,16 @@ async function advanceFreeJob(env, state, job, ctx, account, { allowGpuWake = tr
     if (result && result.ok) {
       return persistFreeResult(env, account, job, result);
     }
+    if (!allowGpuWake) {
+      job.status = "error";
+      job.phase = "error";
+      job.pending = false;
+      job.freeLockUntil = 0;
+      job.error = "免費出圖暫時忙碌（Pollinations 冷卻／Horde 排隊過長），請稍候再撳「呢個場面」試一次。";
+      job.message = job.error;
+      await putJob(env, job);
+      return job;
+    }
     job.gpu_fallback = true;
     job.free_image = true;
     job.phase = "starting";
@@ -2324,27 +2335,33 @@ async function advanceFreeJob(env, state, job, ctx, account, { allowGpuWake = tr
     job.message = freeImageMessage("fallback");
     job.freeLockUntil = 0;
     await putJob(env, job);
-    if (allowGpuWake) {
-      try {
-        await requestGpuWake(env, state);
-      } catch {}
-    }
+    try {
+      await requestGpuWake(env, state);
+    } catch {}
     return job;
   } catch {
+    if (!allowGpuWake) {
+      job.status = "error";
+      job.phase = "error";
+      job.pending = false;
+      job.freeLockUntil = 0;
+      job.error = "免費出圖暫時連唔到，請稍候再撳「呢個場面」試一次。";
+      job.message = job.error;
+      await putJob(env, job);
+      return job;
+    }
     job.gpu_fallback = true;
     job.phase = "starting";
     job.status = "queued";
     job.message = freeImageMessage("fallback");
     job.freeLockUntil = 0;
     await putJob(env, job);
-    if (allowGpuWake) {
-      try {
-        await requestGpuWake(env, state);
-      } catch {}
-    }
+    try {
+      await requestGpuWake(env, state);
+    } catch {}
     return job;
   } finally {
-    if (job && !job.gpu_fallback && job.status !== "done") {
+    if (job && !job.gpu_fallback && job.status !== "done" && job.status !== "error") {
       job.freeLockUntil = 0;
       await putJob(env, job);
     }

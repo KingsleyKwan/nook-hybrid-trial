@@ -19,10 +19,10 @@
 
 | 項目 | 狀態 |
 | --- | --- |
-| GitHub `main`（撰寫時） | `[antigravity]` `bee076c` 統一模式大廳、故事互動分支、解謎現場搜查同非阻塞邊出文邊出圖升級（本次部署紀錄 commit 在其上） |
+| GitHub `main`（撰寫時） | `[antigravity]` 修復免費出圖卡死與 Pollinations 503（父 commit `f78a103`） |
 | 唯一主卡 | Runpod A40 pod `c7bc4h867c1x1q`（2026-11-26 建立，掛住網路磁碟 `caibw5rf7f`），停機 |
-| 線上試驗 Worker | `hybrid-ui` **v23**（version id `24b3f4ee-85fc-4f4c-b1a0-03e59113f8ce`），2026-12-05 01:22 香港時間，100% 流量，content-only PUT；程式內容為 `bee076c`（esbuild 單一 `worker.js` 模組，與 v21／v22 同一打包方式） |
-| 只在程式碼、未部署的功能 | **沒有**：`[antigravity]` `bee076c` 升級已於 2026-12-05 01:22 香港時間部署為 v23。內容：Owner 統一模式大廳（`POST /api/mode`、`nook_owner_mode` cookie，支援角色陪伴／故事模式／解謎模式切換，Demo PIN 維持鎖定 403 隔離）、故事模式章節進度條＋`<nook_choices>` 互動分支選項、解謎模式分幕現場搜查熱點（`POST /api/case/inspect`）＋線索進度條＋發現線索提示＋推論線索引導＋破案評分卡、以及非阻塞「邊寫邊畫」出圖 shimmer 卡與即時繪圖狀態標記。已用 `node worker/bundle-static-assets.mjs` 重新打包 `worker/static-assets.js`；測試：Worker 84 通過、Python `hybrid-ui` 新增 6 項全部通過（現有 100/101，缺 untracked `.bak` 檔不變）、巡查 5 通過。線上程式內容含 `/api/mode`、`/api/case/inspect`、`nook_choices` 標記 |
+| 線上試驗 Worker | `hybrid-ui` **v23**（version id `24b3f4ee-85fc-4f4c-b1a0-03e59113f8ce`），2026-12-05 01:22 香港時間，100% 流量，content-only PUT（程式內容為 `bee076c`） |
+| 只在程式碼、未部署的功能 | **有（本次 `[antigravity]` 出圖修復，未部署 Worker）**：① `worker/free-image.js` 新增精簡 `buildPollinationsPrompt`（≤420 字元），修復原 1,218 字元長 URL 導致 Pollinations 回傳 HTTP 503（實測已回復 ~4.4 秒 200 JPEG）；② AI Horde 匿名排隊 `wait_time > 180s` 時立即 fail-fast（`queue_too_long`），並縮短逾時（Pollinations 18s、Horde 16s）與 `freeLockUntil`（25s），避免 Cloudflare Worker `ctx.waitUntil` 逾時中斷令出圖卡死；③ `allowGpuWake: false` 輪詢失敗時明確回報錯誤而唔再假裝「顯示卡開緊」卡死，並於前端失敗氣泡加一鍵「再畫呢幕」重試同自動帶入最新劇情提示。已重打包 `worker/static-assets.js`；測試：Worker 85 通過。 |
 | 網路磁碟 | `caibw5rf7f`（`similar_red_grouse`，40GB，鎖定 CA-MTL-1），保留 |
 | 流浪卡 | A5000 `hupmwssi0x66u7`（`bitter_pink_gull`），永不啟動 |
 | 正式版 Nook | 1.0.1，不動 |

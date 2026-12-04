@@ -5,6 +5,7 @@ import {
   shouldUseFreeImagePath,
   runFreeImagePipeline,
   buildFreeImagePrompt,
+  buildPollinationsPrompt,
   pollinationsUrl,
   pickHordeModels,
   buildHordeBody,
@@ -295,6 +296,34 @@ describe("NSFW free-image order", () => {
     assert.equal(result.ok, false);
     assert.equal(result.gpu, true);
     assert.equal(result.attempts[0].error, "invalid_image");
+  });
+
+  it("keeps Pollinations prompt concise and fails fast when Horde queue exceeds 3 minutes", async () => {
+    const pol = buildPollinationsPrompt({ kind: "scene", hint: "standing by the rainy window holding a warm cup" });
+    assert.ok(pol.length <= 420, `prompt too long: ${pol.length}`);
+    assert.match(pol, /wavy copper-auburn hair/);
+    assert.match(pol, /round glasses/);
+    assert.match(pol, /pale blue cardigan/);
+
+    let checks = 0;
+    const { fetchImpl } = mockFetch((url) => {
+      if (url.startsWith(POLLINATIONS_ORIGIN)) return new Response("rate limit", { status: 402 });
+      if (url.includes("/status/models")) return jsonRes([{ name: "Animagine XL", count: 1, eta: 6 }]);
+      if (url.endsWith("/generate/async")) return jsonRes({ id: "horde-slow" }, 202);
+      if (url.includes("/generate/check/")) {
+        checks += 1;
+        return jsonRes({ done: false, processing: 0, wait_time: 1600, queue_position: 1020, faulted: false });
+      }
+      throw new Error("unexpected " + url);
+    });
+    const result = await runFreeImagePipeline(
+      { kind: "scene", hint: "VIP ward", nsfwOn: true, hordeWaitMs: 60_000 },
+      { fetchImpl, sleep: async () => {} },
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.gpu, true);
+    assert.equal(checks, 1, "should bail on first check when wait_time > 180s");
+    assert.equal(result.attempts[1].error, "queue_too_long");
   });
 });
 

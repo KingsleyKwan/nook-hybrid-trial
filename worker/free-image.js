@@ -39,10 +39,12 @@ export const POLLINATIONS_SIZE = Object.freeze({ width: 576, height: 768 });
 /** Horde: multiples of 64, each side ≤1024 to stay in the anonymous free allowance. */
 export const HORDE_SIZE = Object.freeze({ width: 768, height: 1024 });
 
-export const POLLINATIONS_TIMEOUT_MS = 35_000;
-export const HORDE_SUBMIT_TIMEOUT_MS = 20_000;
-export const HORDE_WAIT_MS = 90_000;
-export const HORDE_CHECK_TIMEOUT_MS = 15_000;
+export const POLLINATIONS_TIMEOUT_MS = 18_000;
+export const HORDE_SUBMIT_TIMEOUT_MS = 10_000;
+export const HORDE_WAIT_MS = 16_000;
+export const HORDE_CHECK_TIMEOUT_MS = 8_000;
+/** Bail out fast if anonymous Horde queue exceeds 3 minutes so Worker waitUntil is never killed before fallback. */
+export const HORDE_MAX_ACCEPTABLE_WAIT_S = 180;
 
 export const FREE_IMAGE_COPY = Object.freeze({
   starting: "免費出圖緊……",
@@ -221,9 +223,36 @@ export function buildFreeImagePrompt({ kind = "scene", hint = "" } = {}) {
   return { positive, negative, character_id: look.id, style: look.style };
 }
 
+export function buildPollinationsPrompt({ kind = "scene", hint = "" } = {}) {
+  const isPortrait = kind === "candidates" || kind === "portrait";
+  const core = [
+    "anime illustration",
+    "28yo adult woman",
+    "wavy copper-auburn hair",
+    "round glasses",
+    "pink-rose eyes",
+    "stand-collar white nurse uniform",
+    "pale blue cardigan",
+  ];
+  if (isPortrait) {
+    core.push("head-and-shoulders portrait", "soft luminous lighting", "looking at viewer");
+  } else {
+    core.push(
+      "nighttime luxury hospital VIP ward",
+      "rain on window",
+      "warm bedside lamp",
+      "medium shot",
+      "soft luminous art",
+    );
+    const clean = sanitizeHint(hint).slice(0, 120);
+    if (clean) core.push(clean);
+  }
+  return core.join(", ");
+}
+
 export function pollinationsUrl(prompt, { width, height, seed } = {}) {
   const size = width && height ? { width, height } : POLLINATIONS_SIZE;
-  const text = encodeURIComponent(String(prompt || "").slice(0, 1500));
+  const text = encodeURIComponent(String(prompt || "").slice(0, 420));
   const params = new URLSearchParams({
     width: String(size.width),
     height: String(size.height),
@@ -234,19 +263,30 @@ export function pollinationsUrl(prompt, { width, height, seed } = {}) {
 }
 
 export function pickHordeModels(models) {
-  const names = (models || [])
-    .map((m) => (typeof m === "string" ? m : m && m.name))
-    .filter(Boolean);
-  const scored = names
-    .filter((n) => ANIME_MODEL_RE.test(n))
-    .map((n) => {
+  const items = (models || [])
+    .map((m) =>
+      typeof m === "string"
+        ? { name: m, count: 1, eta: 30 }
+        : {
+            name: m && m.name,
+            count: m && typeof m.count === "number" ? m.count : 1,
+            eta: m && typeof m.eta === "number" ? m.eta : 30,
+          },
+    )
+    .filter((m) => m.name && m.count > 0);
+  const scored = items
+    .filter((m) => ANIME_MODEL_RE.test(m.name))
+    .map((m) => {
       let score = 1;
-      if (/animagine/i.test(n)) score += 4;
-      if (/xl/i.test(n)) score += 1;
-      if (/nova\s*anime/i.test(n)) score += 2;
-      return { n, score };
+      if (/animagine/i.test(m.name)) score += 4;
+      if (/xl/i.test(m.name)) score += 1;
+      if (/nova\s*anime/i.test(m.name)) score += 2;
+      // Gently prefer models with shorter queue ETAs when available.
+      if (m.eta <= 15) score += 1.5;
+      else if (m.eta >= 120) score -= 1.5;
+      return { n: m.name, score, eta: m.eta };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score || a.eta - b.eta);
   const unique = [];
   const seen = new Set();
   for (const item of scored) {
@@ -527,6 +567,21 @@ export async function tryHorde(options = {}, deps = {}) {
       });
     }
     if (check.faulted) return { ok: false, provider: "horde", error: "faulted", id: requestId };
+    if (
+      !check.done &&
+      !check.processing &&
+      Number.isFinite(Number(check.wait_time)) &&
+      Number(check.wait_time) > HORDE_MAX_ACCEPTABLE_WAIT_S
+    ) {
+      return {
+        ok: false,
+        provider: "horde",
+        error: "queue_too_long",
+        wait_time: Number(check.wait_time),
+        queue_position: check.queue_position,
+        id: requestId,
+      };
+    }
     if (check.done) {
       let statusRes;
       try {
@@ -570,13 +625,14 @@ export async function runFreeImagePipeline(input = {}, deps = {}) {
   const built = input.prompt
     ? { positive: input.prompt, negative: input.negative || "", character_id: LOCKED_LOOK.id }
     : buildFreeImagePrompt({ kind, hint: input.hint || "" });
+  const polPrompt = input.prompt ? input.prompt : buildPollinationsPrompt({ kind, hint: input.hint || "" });
   const onStatus = typeof input.onStatus === "function" ? input.onStatus : null;
   const attempts = [];
   const seed = input.seed == null ? randomSeed(deps.now) : input.seed;
 
   if (onStatus) onStatus({ phase: "pollinations", message: freeImageMessage("pollinations") });
   const pol = await tryPollinations({
-    prompt: built.positive,
+    prompt: polPrompt,
     seed,
     fetchImpl: deps.fetchImpl,
     timeoutMs: input.pollinationsTimeoutMs,

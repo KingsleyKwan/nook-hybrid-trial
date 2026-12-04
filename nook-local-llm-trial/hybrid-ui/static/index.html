@@ -1367,6 +1367,9 @@
           '<img class="frame" alt="呢個場面" src="' + escapeHtml(extra.image_url) + '"></a>' +
           '<div class="scene-actions"><button type="button" class="scene-redraw" data-hint="' +
           escapeHtml(hintAttr) + '">再畫呢幕</button></div>';
+      } else if (isScene && extra && extra.retryable) {
+        media = '<div class="scene-actions"><button type="button" class="scene-redraw" data-hint="' +
+          escapeHtml(String(extra.hint || "")) + '">再畫呢幕</button></div>';
       }
       div.innerHTML =
         '<div class="who">' + who + "</div>" +
@@ -1863,7 +1866,8 @@
           } else if (playStyle === "story") {
             renderSuggestChips(defaultStoryChips());
           }
-          if (autoImageOn && (identReady || nsfwOn)) requestScene({ silent: true });
+          const sceneHint = stripDanglingProseTags(hideLeakedState(data.text || "")).replace(/\s+/g, " ").trim().slice(0, 120);
+          if (autoImageOn && (identReady || nsfwOn)) requestScene({ silent: true, hint: sceneHint });
         };
         if (!ct.includes("text/event-stream")) {
           const data = await readJson(r);
@@ -2285,11 +2289,11 @@
           addBubble("scene", "呢個場面", Object.assign({}, done, { hint: hint }));
           setPuppetImage(done.image_url, { quietFail: true });
         } else {
-          addBubble("scene", (done && done.error) || "出圖失敗。", { badge: { label: "出圖", kind: "error" } });
+          addBubble("scene", (done && done.error) || "出圖失敗。", { badge: { label: "出圖", kind: "error" }, retryable: true, hint: hint });
         }
       } catch (e) {
         thinking.remove();
-        addBubble("scene", "出圖連線失敗：" + netErrorMessage(e), { badge: { label: "錯誤", kind: "error" } });
+        addBubble("scene", "出圖連線失敗：" + netErrorMessage(e), { badge: { label: "錯誤", kind: "error" }, retryable: true, hint: hint });
       } finally {
         endImageJob();
         if (!silent) busy = false;
