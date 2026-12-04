@@ -87,6 +87,8 @@ Nook 是私人的 Only-you AI 陪伴／故事對話：使用者要感覺自己�
 
 ## 目前技術狀態
 
+> 2026-12-04 更新：以下一段是 2026-11-29 的紀錄。最新的已知狀態、踩坑紀錄與待辦清單，以及經 GitHub 合作的規則，見根目錄 [HANDOFF.md](HANDOFF.md) 與 [docs/COLLABORATION.md](docs/COLLABORATION.md)。
+
 截至 2026 年 11 月 29 日約 01:28（香港時間，Asia/Hong_Kong）：
 
 - Worker `hybrid-ui` 第 18 版內容部署已上線。延後開卡的路徑已修好：「呢個場面」、「生成樣貌」或「本機 7B」應在背景開卡，並在頁首維持「顯示卡開緊」。

@@ -7,6 +7,12 @@
 
 想知道這個產品要做成什麼樣子，以及希望 Gemini 如何審查與規劃，請先讀 **[VISION.md](VISION.md)**。那份文件是給審查用的產品願景說明。
 
+新加入的協作者（包括 Antigravity）請按這個次序讀：
+
+1. **[VISION.md](VISION.md)** — 產品願景，最高準則。
+2. **[HANDOFF.md](HANDOFF.md)**（根目錄交接文件）— 已知狀態 / Current State、踩坑紀錄 / Lessons Learned、待辦清單 / Next Actions。
+3. **[docs/COLLABORATION.md](docs/COLLABORATION.md)** — Grok Bot 與 Antigravity 經 GitHub 合作的規則（零秘密、commit 標明 `[grok-bot]`／`[antigravity]`、不 force-push）。
+
 本倉庫包含試驗用的對話與開場介面（`nook-local-llm-trial/`）、Cloudflare Worker（`worker/`）、出圖腳本（`image-gen/`），以及箱內輔助腳本（`box/`）。官方拼寫是 **Runpod**（只有 R 大寫）。
 
 ## 給審查者
@@ -18,6 +24,8 @@
 | 路徑 | 說明 |
 | --- | --- |
 | `VISION.md` | 產品願景與審查循環（請從這裡開始） |
+| `HANDOFF.md` | 根目錄交接文件：現況、教訓與待辦（按協作者分工） |
+| `docs/COLLABORATION.md` | 經 GitHub 合作的規則 |
 | `nook-local-llm-trial/` | 混合寫作管線、陪伴／案件介面、開場與樣貌鎖定 |
 | `worker/` | 書籤用的 Cloudflare Worker：通行碼閘、無卡時的 Grok 寫作、需要時才在背景開卡 |
 | `image-gen/` | Animagine XL 3.1 後端的安裝與運行說明 |
