@@ -13,7 +13,7 @@ passwords, `origin.update.key`, or cookies.
 
 Start **only** the existing A40 trial pod:
 
-- Pod id: `bfcqdqgp5b5q6o` (nook-hybrid-trial), CA-MTL-1, volume `caibw5rf7f` at `/workspace`
+- Pod id: `c7bc4h867c1x1q` (nook-hybrid-trial-a40, the unique main card), CA-MTL-1, volume `caibw5rf7f` at `/workspace`
 - Do **not** start the stray A5000 `hupmwssi0x66u7` (`bitter_pink_gull`)
 
 A40 is $0.59/hour, per-second. The bookmark
@@ -91,7 +91,7 @@ Optional UI check after that: open the usual bookmark, enter the PIN, use
 ## 5. Stop when idle
 
 Leave the Worker 5-minute idle auto-stop in place, or stop **only** this
-A40 (`{"action":"stop"}` on `bfcqdqgp5b5q6o`) once you are done. Do not
+A40 (`{"action":"stop"}` on `c7bc4h867c1x1q`) once you are done. Do not
 terminate. Do not delete the volume. Do not start or stop the A5000.
 
 ## Disk / VRAM fit

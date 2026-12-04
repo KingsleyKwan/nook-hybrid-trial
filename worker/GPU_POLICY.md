@@ -22,7 +22,7 @@ A stopped pod stays pinned to its original host. `POST /v2/pods/{id}/action` `{"
 
 Wake order:
 
-1. Try to start the active Nook trial pod (KV `activePodId`, fallback var `RUNPOD_POD_ID`, currently `bfcqdqgp5b5q6o`).
+1. Try to start the active Nook trial pod (KV `activePodId`, fallback var `RUNPOD_POD_ID`, currently `c7bc4h867c1x1q`).
 2. If it starts or is already coming up, use it and set idle from that pod’s hourly `cost`.
 3. If start fails for host capacity (or the pod is gone), query  
    `GET /v2/catalog/gpus?include=AVAILABILITY&product=POD&count=1`  
@@ -101,7 +101,7 @@ Examples: A40 → 5 min; L40 $0.82 → ~3.6 min; A5000 $0.27 → ~11 min; H100 S
 }
 ```
 
-Copy entrypoint/cmd/env (including Jupyter password if required) from the existing trial pod in code; never log env values. Entrypoint stays `/opt/nvidia/nvidia_entrypoint.sh`. Cmd starts `start-all.sh` then `/start.sh`, as already set on `bfcqdqgp5b5q6o`.
+Copy entrypoint/cmd/env (including Jupyter password if required) from the existing trial pod in code; never log env values. Entrypoint stays `/opt/nvidia/nvidia_entrypoint.sh`. Cmd starts `start-all.sh` then `/start.sh`, as already set on the main card `c7bc4h867c1x1q`.
 
 ## Bookmark / live Nook
 

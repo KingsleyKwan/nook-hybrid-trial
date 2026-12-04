@@ -100,7 +100,7 @@ export function initialCasePublic() {
   return JSON.parse(JSON.stringify(OFFPOD_DATA.case_public || {}));
 }
 
-export function offpodStatus({ account, settings, historyTurns, xaiPresent, gpu, openingSeen, nowHkt }) {
+export function offpodStatus({ account, settings, historyTurns, xaiPresent, gpu, openingSeen, nowHkt, storyStatus }) {
   const mode = (account && account.mode) || "companion";
   const baseGpu = gpu || { phase: "deferred", requested: false, ready: false };
   const message = gpuStatusMessage(baseGpu.phase || "deferred");
@@ -153,7 +153,8 @@ export function offpodStatus({ account, settings, historyTurns, xaiPresent, gpu,
     settings: settings || defaultSettings(account),
     puppet: { image_url: "/static/story-openings/companion/ward-bedside.jpg" },
     busy: false,
-    story_status: null,
+    // 現場手記: built from the KV scene state parsed out of <nook_state>.
+    story_status: storyStatus || null,
     illustrated_opening: openingSeen ? null : companionOpening(),
     writers: publicWriters(),
     writer: "grok",

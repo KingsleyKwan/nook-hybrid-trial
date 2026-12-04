@@ -23,7 +23,7 @@ Preferred: Worker secrets via Wrangler or the dashboard. Never print or commit v
 
 If a Worker secret is not bound, the Worker also reads the same names from the `ORIGIN` KV namespace under `secret:<NAME>`. Those KV values can be set with an authenticated `POST /__set-secrets` (`Authorization: Bearer <UPDATE_KEY>`). This is not an unauthenticated start button.
 
-Plain vars: `RUNPOD_POD_ID` (default `bfcqdqgp5b5q6o`, fallback only), `IDLE_MS` (default `300000`, A40 baseline). The Worker persists `activePodId`, `idleMs`, GPU name, and cost in the `wake_state` KV record so later start/stop/proxy use the new pod.
+Plain vars: `RUNPOD_POD_ID` (default `c7bc4h867c1x1q`, fallback only), `IDLE_MS` (default `300000`, A40 baseline). The Worker persists `activePodId`, `idleMs`, GPU name, and cost in the `wake_state` KV record so later start/stop/proxy use the new pod.
 
 `/__set-origin` stays bearer-authenticated and never starts the pod. The old box/trycloudflare tunnel path is no longer the entry.
 

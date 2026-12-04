@@ -87,6 +87,17 @@ export function isGpuJobPath(pathname) {
   return p.startsWith("/api/jobs/") || p.startsWith("/api/image/jobs/");
 }
 
+/**
+ * GET / HEAD /api/jobs/:id and /api/image/jobs/:id are status-only polls
+ * (the client polls every 2s). They may report that a wake is in progress,
+ * but must never start or create a card themselves.
+ */
+export function isJobStatusPoll(pathname, method) {
+  const m = String(method || "GET").toUpperCase();
+  if (m !== "GET" && m !== "HEAD") return false;
+  return /^\/api\/(?:image\/)?jobs\/[^/]+\/?$/.test(pathname || "");
+}
+
 export function requestNeedsGpu(pathname, method, payload) {
   const p = pathname || "";
   if (
@@ -103,6 +114,7 @@ export function requestNeedsGpu(pathname, method, payload) {
     return false;
   }
   if (p.startsWith("/static/") || p.startsWith("/__")) return false;
+  if (isJobStatusPoll(p, method)) return false;
   if (isImagePath(p)) return true;
   if (isGpuJobPath(p)) return true;
   if (isLocalWriterRequest(p, method, payload)) return true;

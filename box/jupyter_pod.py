@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 import requests
 import websocket
 
-POD_ID = os.environ.get("NOOK_RUNPOD_POD_ID", "bfcqdqgp5b5q6o")
+POD_ID = os.environ.get("NOOK_RUNPOD_POD_ID", "c7bc4h867c1x1q")
 BASE = f"https://{POD_ID}-8888.proxy.runpod.net"
 API = "https://api.runpod.io"
 

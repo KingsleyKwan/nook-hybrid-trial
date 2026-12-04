@@ -36,8 +36,15 @@ import {
   gpuStatusMessage,
   isAppDocumentPath,
   isImagePath,
+  isJobStatusPoll,
   runpodStartBlockedByLock,
 } from "./gpu-defer.js";
+import {
+  stripStateSidecar,
+  mergeSceneState,
+  sanitizeSceneState,
+  companionPanel,
+} from "./story-status.js";
 import {
   lookupDemoAccount,
   ownerAccount,
@@ -1922,6 +1929,36 @@ function openingKey(account) {
 function jobKey(id) {
   return "offpod:job:" + id;
 }
+function sceneStateKey(account) {
+  return "offpod:scene:" + ((account && account.id) || "owner");
+}
+
+/** Hidden short-scene state for off-pod 現場手記 (defaults when nothing stored). */
+async function loadOffpodSceneState(env, account) {
+  const saved = await kvJson(env, sceneStateKey(account), null);
+  return sanitizeSceneState(saved);
+}
+
+async function offpodStoryStatus(env, account) {
+  if (account && account.mode === "case") return null;
+  return companionPanel(await loadOffpodSceneState(env, account));
+}
+
+/**
+ * Parse a trailing <nook_state> JSON sidecar from a Grok reply, merge it into
+ * the KV scene state, and return the visible text plus the public 現場手記
+ * panel. Never starts a GPU.
+ */
+async function applyOffpodStorySidecar(env, account, rawText) {
+  const { visible, delta } = stripStateSidecar(rawText);
+  if (account && account.mode === "case") return { visible, storyStatus: null };
+  let scene = await loadOffpodSceneState(env, account);
+  if (delta) {
+    scene = mergeSceneState(scene, delta);
+    await kvPutJson(env, sceneStateKey(account), scene);
+  }
+  return { visible, storyStatus: companionPanel(scene) };
+}
 
 async function loadHistory(env, account) {
   const data = await kvJson(env, historyKey(account), { messages: [] });
@@ -2223,7 +2260,7 @@ async function persistFreeResult(env, account, job, result) {
   return job;
 }
 
-async function advanceFreeJob(env, state, job, ctx, account) {
+async function advanceFreeJob(env, state, job, ctx, account, { allowGpuWake = true } = {}) {
   if (!job || job.gpu_fallback || job.status === "done" || job.status === "error") return job;
   if (job.freeLockUntil && Date.now() < job.freeLockUntil) return job;
   job.freeLockUntil = Date.now() + 120000;
@@ -2256,9 +2293,11 @@ async function advanceFreeJob(env, state, job, ctx, account) {
     job.message = freeImageMessage("fallback");
     job.freeLockUntil = 0;
     await putJob(env, job);
-    try {
-      await requestGpuWake(env, state);
-    } catch {}
+    if (allowGpuWake) {
+      try {
+        await requestGpuWake(env, state);
+      } catch {}
+    }
     return job;
   } catch {
     job.gpu_fallback = true;
@@ -2267,9 +2306,11 @@ async function advanceFreeJob(env, state, job, ctx, account) {
     job.message = freeImageMessage("fallback");
     job.freeLockUntil = 0;
     await putJob(env, job);
-    try {
-      await requestGpuWake(env, state);
-    } catch {}
+    if (allowGpuWake) {
+      try {
+        await requestGpuWake(env, state);
+      } catch {}
+    }
     return job;
   } finally {
     if (job && !job.gpu_fallback && job.status !== "done") {
@@ -2280,10 +2321,15 @@ async function advanceFreeJob(env, state, job, ctx, account) {
 }
 
 async function handleFreeJobPoll(env, state, job, ctx, account) {
+  // Status-only with respect to the GPU: a poll may resume the free-image
+  // pipeline (Pollinations / Horde, no card) if its lock expired, but it
+  // passes allowGpuWake: false so a fallback recorded from a poll never
+  // calls requestGpuWake. The POST that created the job owns the GPU wake.
   if (job.status !== "done" && job.status !== "error" && !job.gpu_fallback) {
     if (!job.freeLockUntil || Date.now() >= job.freeLockUntil) {
-      if (ctx && ctx.waitUntil) ctx.waitUntil(advanceFreeJob(env, state, job, ctx, account).catch(() => {}));
-      else await advanceFreeJob(env, state, job, ctx, account);
+      const opts = { allowGpuWake: false };
+      if (ctx && ctx.waitUntil) ctx.waitUntil(advanceFreeJob(env, state, job, ctx, account, opts).catch(() => {}));
+      else await advanceFreeJob(env, state, job, ctx, account, opts);
       job = (await getJob(env, job.id)) || job;
     }
   }
@@ -2330,6 +2376,36 @@ async function handleFreeImagePost(env, state, account, pathname, payload, ctx, 
   return jsonResponse(publicFreeJob(latest), 202);
 }
 
+
+/**
+ * GET / HEAD /api/jobs/:id and /api/image/jobs/:id.
+ * Status-only query. Never calls requestGpuWake / wakeOrCreate / startPod /
+ * createPickedPod. It reports the stored job and, read-only, whether the
+ * display card is ready or a wake is already in progress, so the client
+ * keeps showing 「顯示卡開緊」 instead of being overwritten.
+ */
+async function handleJobStatusPoll(env, state, req, ctx, account, inUrl) {
+  const m = inUrl.pathname.match(/^\/api\/(?:image\/)?jobs\/([^/]+)\/?$/);
+  const jobId = m ? decodeURIComponent(m[1]) : "";
+  const existing = jobId ? await getJob(env, jobId) : null;
+  if (existing) {
+    if (existing.free_image && !existing.gpu_fallback) {
+      return handleFreeJobPoll(env, state, existing, ctx, account);
+    }
+    return handleJobPoll(env, state, existing.id, ctx);
+  }
+  // Not a Worker-side job. If the pod UI is already up, the job may live on
+  // the pod (for example an image job created while the card was running):
+  // proxy the status read only. checkUi is a read-only probe; no wake.
+  let ready = false;
+  try {
+    ready = await checkUi(env, state);
+  } catch {
+    ready = false;
+  }
+  if (ready) return proxyToUi(req, env, ctx, state);
+  return jsonResponse({ ok: false, error: "找不到呢個工作。" }, 404);
+}
 
 function newJobId() {
   if (globalThis.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -2555,8 +2631,9 @@ async function handleGrokChat(request, env, account, payload) {
       (((data.choices || [])[0] || {}).message || {}).content ||
       (((data.choices || [])[0] || {}).text || "") ||
       "";
-    const visible = String(text || "").trim();
+    const { visible, storyStatus } = await applyOffpodStorySidecar(env, account, String(text || ""));
     const rec = grokClientPayload(visible || "（空白回覆）");
+    if (storyStatus) rec.story_status = storyStatus;
     if (visible) {
       history.push({ role: "user", text: message });
       history.push({ role: "assistant", text: visible, path: "grok_write" });
@@ -2606,12 +2683,16 @@ async function handleGrokChat(request, env, account, payload) {
       } catch {
         // fall through and finish with whatever we have
       }
-      const visible = acc.trim();
+      const { visible, storyStatus } = await applyOffpodStorySidecar(env, account, acc.trim());
       const done = grokClientPayload(visible || "（空白回覆）");
+      if (storyStatus) done.story_status = storyStatus;
       if (visible) {
         history.push({ role: "user", text: message });
         history.push({ role: "assistant", text: visible, path: "grok_write" });
         await saveHistory(env, account, history);
+      }
+      if (storyStatus) {
+        controller.enqueue(encoder.encode(formatSse("story_status", storyStatus)));
       }
       controller.enqueue(encoder.encode(formatSse("done", done)));
       controller.close();
@@ -2698,6 +2779,7 @@ async function handleOffpodApi(request, env, account, pathname, payload, ctx) {
       gpu,
       openingSeen,
       nowHkt: nowHkt(),
+      storyStatus: await offpodStoryStatus(env, account),
     });
     await applyOffpodIdentity(env, account, statusBody);
     return jsonResponse(statusBody);
@@ -2763,11 +2845,18 @@ async function handleOffpodApi(request, env, account, pathname, payload, ctx) {
   if (pathname === "/api/reset" && method === "POST") {
     await saveHistory(env, account, []);
     await env.ORIGIN.delete(openingKey(account));
+    // 開新對話 starts a new scene: drop the off-pod 現場手記 scene state too.
+    await env.ORIGIN.delete(sceneStateKey(account));
     if (account.mode === "case") {
       const view = initialCasePublic();
       return jsonResponse({ ok: true, state: view, illustrated_opening: view && view.illustrated_opening });
     }
-    return jsonResponse({ ok: true, mode: "companion", illustrated_opening: companionOpening() });
+    return jsonResponse({
+      ok: true,
+      mode: "companion",
+      illustrated_opening: companionOpening(),
+      story_status: await offpodStoryStatus(env, account),
+    });
   }
 
   if (pathname === "/api/ime") {
@@ -2895,12 +2984,10 @@ export default {
       if (stored) return stored;
     }
 
-    const freeJobMatch = inUrl.pathname.match(/^\/api\/(?:image\/)?jobs\/([^/]+)$/);
-    if (req.method === "GET" && freeJobMatch) {
-      const existing = await getJob(env, freeJobMatch[1]);
-      if (existing && existing.free_image && !existing.gpu_fallback) {
-        return handleFreeJobPoll(env, state, existing, ctx, account);
-      }
+    // Job-status polls are status-only: they never start or wake a card.
+    // (2026-12-02: the 2s client poll of /api/jobs/ was treated as GPU work.)
+    if (isJobStatusPoll(inUrl.pathname, req.method)) {
+      return handleJobStatusPoll(env, state, req, ctx, account, inUrl);
     }
 
     if (req.method === "POST" && inUrl.pathname === "/api/identity/keep") {
@@ -2931,10 +3018,6 @@ export default {
       }
       if (ready) {
         return proxyToUi(req, env, ctx, state);
-      }
-      const jobMatch = inUrl.pathname.match(/^\/api\/(?:image\/)?jobs\/([^/]+)$/);
-      if (req.method === "GET" && jobMatch) {
-        return handleJobPoll(env, state, jobMatch[1], ctx);
       }
       if (req.method === "GET" && (inUrl.pathname === "/api/case/still" || inUrl.pathname.startsWith("/api/case/stills/") || inUrl.pathname.startsWith("/api/scene-images/") || inUrl.pathname.startsWith("/api/identity/"))) {
         if (inUrl.pathname.endsWith(".jpg")) {

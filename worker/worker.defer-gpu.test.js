@@ -60,8 +60,9 @@ describe("deferred GPU policy", () => {
       true,
     );
     assert.equal(requestNeedsGpu("/api/writer", "POST", { writer: "local" }), true);
-    assert.equal(requestNeedsGpu("/api/jobs/abc", "GET", null), true);
-    assert.equal(requestNeedsGpu("/api/image/jobs/abc", "GET", null), true);
+    // GET job polls are status-only and must not be classed as GPU work.
+    assert.equal(requestNeedsGpu("/api/jobs/abc", "GET", null), false);
+    assert.equal(requestNeedsGpu("/api/image/jobs/abc", "GET", null), false);
     assert.equal(isGpuJobPath("/api/jobs/abc"), true);
     assert.equal(needsFromWorker("/api/image", "POST", {}), true);
     assert.equal(needsFromWorker("/api/writer", "POST", { writer: "local" }), true);

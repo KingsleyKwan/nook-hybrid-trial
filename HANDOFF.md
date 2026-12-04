@@ -13,16 +13,16 @@
 
 ## 已知狀態 / Current State
 
-截至 2026-12-04 約 12:03（香港時間，Asia/Hong_Kong）。
+截至 2026-12-04 約 14:56（香港時間，Asia/Hong_Kong）。
 
 ### 一眼看清
 
 | 項目 | 狀態 |
 | --- | --- |
-| GitHub `main`（撰寫時） | `27cf770` NSFW 出圖先試免費途徑：Pollinations，再 Horde，兩個都失敗先開顯示卡 |
+| GitHub `main`（撰寫時） | 本次 `[grok-bot]` 三項小修補 commit（父 commit `9a5579d` 交接文件） |
 | 唯一主卡 | Runpod A40 pod `c7bc4h867c1x1q`（2026-11-26 建立，掛住網路磁碟 `caibw5rf7f`），停機 |
 | 線上試驗 Worker | `hybrid-ui` **v20**（version id `572c9682-9e83-47c6-8797-7ae4cfdcf461`），2026-12-04 12:03 香港時間部署，content-only PUT |
-| 只在程式碼、未部署的功能 | **沒有**：`27cf770` 的內容已部署為 v20。本次新增的只是文件，不需要部署。 |
+| 只在程式碼、未部署的功能 | **有**：本次三項小修補（輪詢不開卡、舊 Pod ID 文件更新、無卡模式現場手記）只在 GitHub，**未部署**。線上仍是 v20，要等 Kingsley 確認才部署。 |
 | 網路磁碟 | `caibw5rf7f`（`similar_red_grouse`，40GB，鎖定 CA-MTL-1），保留 |
 | 流浪卡 | A5000 `hupmwssi0x66u7`（`bitter_pink_gull`），永不啟動 |
 | 正式版 Nook | 1.0.1，不動 |
@@ -60,8 +60,9 @@
   - 已有 RUNNING／CREATED 等同類試驗 pod → 直接複用。
   - 有掛住 `caibw5rf7f` 的 STOPPED／EXITED A40 → 只對唯一主卡 `c7bc4h867c1x1q` 執行 resume。
   - List Pods 失敗時不建立新卡。
-- 綁定：倉庫內 `worker/wrangler.jsonc` 的 `RUNPOD_POD_ID` 已在 `893f85e` 改為 `c7bc4h867c1x1q`。**線上 Worker 的實際綁定可能仍是已不存在的 `bfcqdqgp5b5q6o`**（content-only 部署不改設定）。新程式會先列出 pod 並啟動主卡，所以不依賴這個值。如要更改線上綁定，只做「只改設定」的變更，絕不可用會清掉綁定的整份 script PUT。
-- 舊說明仍寫著舊 pod：`worker/GPU_POLICY.md`、`worker/README.md`、`image-gen/RUNBOOK.md`、`box/jupyter_pod.py` 仍提到 `bfcqdqgp5b5q6o`，以本文件為準。
+- 綁定：倉庫內 `worker/wrangler.jsonc` 的 `RUNPOD_POD_ID` 已在 `893f85e` 改為 `c7bc4h867c1x1q`。**線上 Worker 的實際綁定仍是已不存在的 `bfcqdqgp5b5q6o`**（2026-12-04 只讀檢查確認；content-only 部署不改設定）。新程式會先列出 pod 並啟動主卡，所以不依賴這個值。如要更改線上綁定，只做「只改設定」的變更，絕不可用會清掉綁定的整份 script PUT。
+- 舊說明已更新：`worker/GPU_POLICY.md`、`worker/README.md`、`image-gen/RUNBOOK.md`、`box/jupyter_pod.py` 的預設值已改為主卡 `c7bc4h867c1x1q`。`worker/gpu-policy.test.js` 仍故意用舊 ID 作 `preferredId`，驗證即使偏好 ID 已不存在也只會 resume 主卡。
+- **線上綁定未改（2026-12-04 約 14:50 香港時間只讀檢查）**：線上 `RUNPOD_POD_ID` 純文字變數仍是 `bfcqdqgp5b5q6o`。其他綁定仍在（只列名稱）：KV `ORIGIN`（`cced3107b93544668e395675365903a4`）、`IDLE_MS`=`300000`、秘密 `UPDATE_KEY`、`XAI_API_KEY`；cron `* * * * *`。線上部署仍是 v20（`572c9682-9e83-47c6-8797-7ae4cfdcf461`），最新版本也是 v20。今次沒有做設定變更：Cloudflare 的 settings PATCH 會建立新版本，而且無法確定它會不會即時部署、或會不會漏掉綁定，所以留給 Kingsley 決定。
 
 ### 花費巡查（box）
 
@@ -95,11 +96,18 @@
 - 免費路徑是文字出圖（txt2img），使用咖啡店樣貌的文字鎖定；人物一致性可能比卡上的 img2img 弱。KEEP 肖像可能存在 Worker KV，稍後未必在 pod 上。
 - 已知剩餘風險：Pollinations 可能回 503；AI Horde 匿名排隊可能超過 90 秒；提示詞會送到第三方伺服器；GPU 回退路徑未做線上試煙（除非 Kingsley 要求，不要只為測試而開卡）。
 
+### 本次三項小修補（只在 GitHub，未部署）
+
+1. **輪詢不開卡**：`GET`／`HEAD /api/jobs/:id` 及 `/api/image/jobs/:id` 改為只查狀態。`gpu-defer.js` 新增 `isJobStatusPoll()`，`requestNeedsGpu()` 對這些輪詢回傳 false；`worker.js` 在 GPU 分支之前先交給 `handleJobStatusPoll()`，它不會呼叫 `requestGpuWake`。Worker 端有這個工作就回報它的狀態（包括「顯示卡開緊」）；不是 Worker 端的工作而 pod 畫面已就緒時，只轉送這次狀態讀取；否則回 404。免費出圖工作的輪詢仍可在鎖過期後繼續 Pollinations／Horde 流程（不涉及顯示卡），但以 `allowGpuWake: false` 呼叫，輪詢引起的 GPU 回退不會開卡。只有 POST 出圖和切換「本機 7B」才會觸發喚醒。測試：`worker/worker.job-poll.test.js`（在舊程式上會失敗）。
+2. **舊 Pod ID**：見上面「舊說明已更新」。線上綁定未改。
+3. **無卡模式現場手記**：新增 `worker/story-status.js`，輕量對齊 `scene_state.py` 的 `strip_state_sidecar` 和 `story_status.py` 的 `companion_panel`。`handleGrokChat`（JSON 與 SSE）解析 Grok 回覆尾部的 `<nook_state>` JSON，合併到 KV `offpod:scene:<account>`，從可見文字和歷史中剝離 `<nook_*>` 區塊，並在回覆（SSE 另有 `story_status` 事件）回傳 `story_status`。`/api/status` 在無卡陪伴模式回傳同一格式的 `story_status`（未有紀錄時用預設場面，與 pod 一致）。`/api/reset`（開新對話）會清掉這份 KV 場面狀態。案件模式不變。SSE 的逐字 `delta` 仍可能帶有標籤，但前端 `hideLeakedState()` 在渲染時會剝離。測試：`worker/story-status.test.js`。
+
 ### 測試
 
 - Worker：`cd worker && npm test`。
 - 混合介面與巡查：`python -m pytest nook-local-llm-trial/hybrid-ui/tests/ box/test_runpod_spend_patrol.py`（需要 `pytest`、`httpx`、`pillow`；缺 `pillow` 時開場圖測試會因 `ModuleNotFoundError` 失敗）。
 - 在 `27cf770` 上：pytest 100 通過，worker 72 通過。
+- 本次三項小修補：worker 81 通過（新增 9 個），pytest 100 通過。
 
 ## 踩坑紀錄 / Lessons Learned
 
@@ -110,7 +118,7 @@
    - 前端每 2 秒輪詢 `/api/jobs/` 被當成需要 GPU，冷卻一過就再觸發喚醒。
    結果：五張爆發建出的 A40 已 Terminate；主卡 `c7bc4h867c1x1q`、網路磁碟、H100 與流浪 A5000 保留並停機。修補：180 秒鎖 + Hard Cap 1 + 開卡前 List Pods。
 2. **不要依賴過時的 `RUNPOD_POD_ID`。** 建立 pod 前一定先 List Pods。
-3. **工作輪詢不等於開卡請求。** 可以保留 `/api/jobs/` 輪詢，但已有開卡請求進行中、或免費出圖路徑進行中時，不要再開新卡。
+3. **工作輪詢不等於開卡請求。** 可以保留 `/api/jobs/` 輪詢，但 `GET /api/jobs/:id` 與 `GET /api/image/jobs/:id` 本身絕不可呼叫 `requestGpuWake`（本次已在程式層面擋住，不只靠 180 秒鎖）。已有開卡請求進行中、或免費出圖路徑進行中時，也不要再開新卡。
 4. **巡查沒有權限讀日誌時，不可無限期放行，也不可因此甚麼都不做。** 當時巡查看不到近期日誌，就選擇先問，結果五張重複卡多開了約 73 分鐘。現在規則：讀不到日誌套用 35 分鐘盲測上限，超時即 Stop 並通知；同類卡同時開多過 1 張，無論能否讀日誌都立即停多餘的（只 Stop，不 Terminate）。
 5. **工具目錄不是出圖工具。** https://paipiange.github.io/uncensored-nsfw-ai-zh/ 只是目錄；我們從中選用 Pollinations 再 AI Horde，而不是接入目錄本身。
 6. **不要 force-push 本倉庫的歷史。** 本地 `main` 與 `origin/main` 曾經分叉。
@@ -132,7 +140,8 @@
 ### 留在 Grok Bot
 
 - Worker 部署（content-only PUT，保留綁定）與線上綁定檢查。
-- 考慮以「只改設定」方式把線上 `RUNPOD_POD_ID` 更新為 `c7bc4h867c1x1q`。
+- 部署本次三項小修補：**等 Kingsley 確認**。部署用 content-only PUT，保留綁定。
+- 考慮以「只改設定」方式把線上 `RUNPOD_POD_ID` 更新為 `c7bc4h867c1x1q`。只讀檢查確認線上仍是 `bfcqdqgp5b5q6o`；本次沒有改，因為 settings PATCH 會建立新版本，是否即時部署未能確定。
 - 花費巡查 `box/runpod-spend-patrol.py` 的維護（不要另加第二個巡查）。
 - Runpod 帳戶盤點；任何 Stop／清理都只在 Kingsley 要求下進行，不開卡。
 - 免費出圖路徑（`worker/free-image.js`）：Horde／Pollinations 的速率與 503 回退已實作，只有 Kingsley 回報失敗時才調整；人物一致性與 KEEP 肖像同步到 pod，只在卡片已經運行時才考慮。
