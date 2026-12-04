@@ -58,6 +58,15 @@ import {
   XAI_URL,
 } from "./offpod.js";
 import { lookupAsset } from "./static-assets.js";
+import {
+  shouldUseFreeImagePath,
+  isFreeImagePostPath,
+  runFreeImagePipeline,
+  publicFreeJob,
+  freeImageMessage,
+  jobKindFromPath,
+  HORDE_ANONYMOUS_KEY,
+} from "./free-image.js";
 
 export { requestNeedsGpu, PIN_SUCCESS_STARTS_GPU, normalizeWriter, gpuStatusMessage };
 
@@ -2071,6 +2080,257 @@ async function getJob(env, id) {
   return kvJson(env, jobKey(id), null);
 }
 
+
+function storedImageKey(id) {
+  return "offpod:img:" + id;
+}
+function offpodIdentityKey(account) {
+  return "offpod:identity:" + ((account && account.id) || "owner");
+}
+function candidateJobKey(account) {
+  return "offpod:candjob:" + ((account && account.id) || "owner");
+}
+
+async function hordeKeyFromEnv(env) {
+  for (const name of ["HORDE_API_KEY", "AI_HORDE_API_KEY"]) {
+    const val = (await getSecret(env, name)) || "";
+    const trimmed = String(val).trim();
+    if (trimmed) return trimmed;
+  }
+  return HORDE_ANONYMOUS_KEY;
+}
+
+async function putStoredImage(env, id, bytes, contentType) {
+  const body = bytes instanceof ArrayBuffer ? bytes : bytes.buffer ? bytes : bytes;
+  await env.ORIGIN.put(storedImageKey(id), body, {
+    expirationTtl: 60 * 60 * 24,
+    metadata: { contentType: contentType || "image/jpeg" },
+  });
+}
+
+async function getStoredImage(env, id) {
+  if (!id || !env.ORIGIN) return null;
+  if (typeof env.ORIGIN.getWithMetadata === "function") {
+    const got = await env.ORIGIN.getWithMetadata(storedImageKey(id), { type: "arrayBuffer" });
+    if (got && got.value) {
+      return {
+        bytes: got.value,
+        contentType: (got.metadata && got.metadata.contentType) || "image/jpeg",
+      };
+    }
+    return null;
+  }
+  const value = await env.ORIGIN.get(storedImageKey(id), { type: "arrayBuffer" });
+  if (!value) return null;
+  return { bytes: value, contentType: "image/jpeg" };
+}
+
+function sceneImageIdFromPath(pathname) {
+  const m = String(pathname || "").match(/^\/api\/scene-images\/([^/]+?)\.(?:jpg|jpeg|png|webp)$/i);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+async function serveStoredImage(env, account, pathname) {
+  let imageId = sceneImageIdFromPath(pathname);
+  if (!imageId && (pathname === "/api/identity/portrait.jpg" || pathname === "/api/identity/portrait")) {
+    const ident = await kvJson(env, offpodIdentityKey(account), null);
+    imageId = ident && ident.image_id;
+  }
+  if (!imageId) return null;
+  const stored = await getStoredImage(env, imageId);
+  if (!stored) return null;
+  return new Response(stored.bytes, {
+    status: 200,
+    headers: {
+      "content-type": stored.contentType || "image/jpeg",
+      "cache-control": "private, max-age=300",
+      ...STATE_HEADERS,
+    },
+  });
+}
+
+async function applyOffpodIdentity(env, account, body) {
+  const ident = await kvJson(env, offpodIdentityKey(account), null);
+  if (ident && ident.has_portrait && body) {
+    body.identity = {
+      ready_for_scene: true,
+      has_portrait: true,
+      message: "已記住呢個樣貌。而家可以出「呢個場面」。",
+      character_id: ident.character_id || "lin_wanqing",
+    };
+  }
+  return body;
+}
+
+async function handleOffpodKeep(env, account, payload) {
+  const candJobId = await env.ORIGIN.get(candidateJobKey(account));
+  if (!candJobId) return null;
+  const job = await getJob(env, candJobId);
+  if (!job || !Array.isArray(job.candidates) || !job.candidates.length) return null;
+  const wanted = payload && payload.candidate_id;
+  const pick = job.candidates.find((c) => c.id === wanted) || job.candidates[0];
+  if (!pick || !pick.id) return null;
+  const ident = {
+    has_portrait: true,
+    ready_for_scene: true,
+    image_id: pick.id,
+    url: "/api/identity/portrait.jpg",
+    character_id: job.character_id || "lin_wanqing",
+    candidate_id: pick.id,
+  };
+  await kvPutJson(env, offpodIdentityKey(account), ident);
+  return jsonResponse({
+    ok: true,
+    has_portrait: true,
+    ready_for_scene: true,
+    message: "已記住呢個樣貌。而家可以出「呢個場面」。",
+    character_id: ident.character_id,
+    candidate_id: pick.id,
+  });
+}
+
+async function persistFreeResult(env, account, job, result) {
+  const images = result.images || [];
+  const publicImages = [];
+  const candidates = [];
+  for (let i = 0; i < images.length; i++) {
+    const img = images[i];
+    const id = job.kind === "candidates" || images.length > 1 ? `c${i}-${job.id}` : job.id;
+    const ext = (img.contentType || "").includes("png")
+      ? "png"
+      : (img.contentType || "").includes("webp")
+        ? "webp"
+        : "jpg";
+    const url = `/api/scene-images/${id}.${ext}`;
+    await putStoredImage(env, id, img.bytes, img.contentType);
+    publicImages.push({ url, id });
+    if (job.kind === "candidates") candidates.push({ id, url });
+  }
+  job.status = "done";
+  job.pending = false;
+  job.phase = "done";
+  job.provider = result.provider;
+  job.message = freeImageMessage("success");
+  job.image_url = (publicImages[0] && publicImages[0].url) || null;
+  job.images = publicImages;
+  job.candidates = candidates;
+  job.character_id = result.character_id || job.character_id;
+  job.backend_mode = result.provider;
+  if (job.kind === "candidates" && candidates.length) {
+    await env.ORIGIN.put(candidateJobKey(account), job.id, { expirationTtl: 60 * 60 * 24 });
+  }
+  await putJob(env, job);
+  return job;
+}
+
+async function advanceFreeJob(env, state, job, ctx, account) {
+  if (!job || job.gpu_fallback || job.status === "done" || job.status === "error") return job;
+  if (job.freeLockUntil && Date.now() < job.freeLockUntil) return job;
+  job.freeLockUntil = Date.now() + 120000;
+  job.status = "running";
+  await putJob(env, job);
+  try {
+    const result = await runFreeImagePipeline(
+      {
+        kind: job.kind || "scene",
+        hint: (job.payload && job.payload.hint) || "",
+        nsfwOn: job.nsfwOn !== false,
+        cover: !!(job.payload && job.payload.cover),
+        apiKey: await hordeKeyFromEnv(env),
+        onStatus: async (tick) => {
+          job.phase = tick.phase || job.phase;
+          job.provider = tick.phase === "horde_wait" ? "horde" : tick.phase || job.provider;
+          job.message = tick.message || job.message;
+          if (tick.id) job.hordeId = tick.id;
+          await putJob(env, job);
+        },
+      },
+    );
+    if (result && result.ok) {
+      return persistFreeResult(env, account, job, result);
+    }
+    job.gpu_fallback = true;
+    job.free_image = true;
+    job.phase = "starting";
+    job.status = "queued";
+    job.message = freeImageMessage("fallback");
+    job.freeLockUntil = 0;
+    await putJob(env, job);
+    try {
+      await requestGpuWake(env, state);
+    } catch {}
+    return job;
+  } catch {
+    job.gpu_fallback = true;
+    job.phase = "starting";
+    job.status = "queued";
+    job.message = freeImageMessage("fallback");
+    job.freeLockUntil = 0;
+    await putJob(env, job);
+    try {
+      await requestGpuWake(env, state);
+    } catch {}
+    return job;
+  } finally {
+    if (job && !job.gpu_fallback && job.status !== "done") {
+      job.freeLockUntil = 0;
+      await putJob(env, job);
+    }
+  }
+}
+
+async function handleFreeJobPoll(env, state, job, ctx, account) {
+  if (job.status !== "done" && job.status !== "error" && !job.gpu_fallback) {
+    if (!job.freeLockUntil || Date.now() >= job.freeLockUntil) {
+      if (ctx && ctx.waitUntil) ctx.waitUntil(advanceFreeJob(env, state, job, ctx, account).catch(() => {}));
+      else await advanceFreeJob(env, state, job, ctx, account);
+      job = (await getJob(env, job.id)) || job;
+    }
+  }
+  if (job.gpu_fallback) {
+    return handleJobPoll(env, state, job.id, ctx);
+  }
+  return jsonResponse(publicFreeJob(job));
+}
+
+async function handleFreeImagePost(env, state, account, pathname, payload, ctx, settings) {
+  const hint = (payload && payload.hint) || "";
+  if (looksDisallowed(hint)) {
+    return jsonResponse({ ok: false, status: "blocked", error: REFUSAL_TEXT, free_image: true }, 403);
+  }
+  const kind = jobKindFromPath(pathname);
+  const job = await putJob(env, {
+    id: newJobId(),
+    kind,
+    path: pathname,
+    payload: payload || {},
+    status: "queued",
+    phase: "pollinations",
+    provider: "pollinations",
+    free_image: true,
+    gpu_fallback: false,
+    nsfwOn: !(settings && settings.nsfw === false),
+    message: freeImageMessage("pollinations"),
+    createdAt: Date.now(),
+    accountId: account && account.id,
+    character_id: "lin_wanqing",
+  });
+  if (ctx && ctx.waitUntil) {
+    ctx.waitUntil(advanceFreeJob(env, state, job, ctx, account).catch(() => {}));
+  } else {
+    await advanceFreeJob(env, state, job, ctx, account);
+  }
+  const latest = (await getJob(env, job.id)) || job;
+  if (latest.gpu_fallback) {
+    return jsonResponse(
+      pendingGpuBody(latest, "starting", { free_failed: true, free_image: true, message: freeImageMessage("fallback") }),
+      202,
+    );
+  }
+  return jsonResponse(publicFreeJob(latest), 202);
+}
+
+
 function newJobId() {
   if (globalThis.crypto && crypto.randomUUID) return crypto.randomUUID();
   return "job-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
@@ -2430,17 +2690,17 @@ async function handleOffpodApi(request, env, account, pathname, payload, ctx) {
         gpu = { phase, requested: true, ready: false };
       }
     }
-    return jsonResponse(
-      offpodStatus({
-        account,
-        settings,
-        historyTurns: history.filter((m) => m.role === "user").length,
-        xaiPresent: probe.present,
-        gpu,
-        openingSeen,
-        nowHkt: nowHkt(),
-      }),
-    );
+    const statusBody = offpodStatus({
+      account,
+      settings,
+      historyTurns: history.filter((m) => m.role === "user").length,
+      xaiPresent: probe.present,
+      gpu,
+      openingSeen,
+      nowHkt: nowHkt(),
+    });
+    await applyOffpodIdentity(env, account, statusBody);
+    return jsonResponse(statusBody);
   }
 
   if (pathname === "/api/writers" && method === "GET") {
@@ -2629,6 +2889,37 @@ export default {
     let req = cloned.request;
     const payload = cloned.payload;
     const state = await loadState(env);
+
+    if (req.method === "GET") {
+      const stored = await serveStoredImage(env, account, inUrl.pathname);
+      if (stored) return stored;
+    }
+
+    const freeJobMatch = inUrl.pathname.match(/^\/api\/(?:image\/)?jobs\/([^/]+)$/);
+    if (req.method === "GET" && freeJobMatch) {
+      const existing = await getJob(env, freeJobMatch[1]);
+      if (existing && existing.free_image && !existing.gpu_fallback) {
+        return handleFreeJobPoll(env, state, existing, ctx, account);
+      }
+    }
+
+    if (req.method === "POST" && inUrl.pathname === "/api/identity/keep") {
+      const kept = await handleOffpodKeep(env, account, payload);
+      if (kept) return kept;
+    }
+
+    if (isFreeImagePostPath(inUrl.pathname) && req.method === "POST") {
+      const settingsForFree = await loadSettings(env, account);
+      if (shouldUseFreeImagePath({
+        account,
+        settings: settingsForFree,
+        pathname: inUrl.pathname,
+        method: req.method,
+        payload,
+      })) {
+        return handleFreeImagePost(env, state, account, inUrl.pathname, payload, ctx, settingsForFree);
+      }
+    }
 
     if (requestNeedsGpu(inUrl.pathname, req.method, payload)) {
       ctx.waitUntil(requestGpuWake(env, state).catch(() => {}));

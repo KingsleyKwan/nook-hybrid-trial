@@ -123,6 +123,23 @@ class StatuslineAndRedrawTests(unittest.TestCase):
 
 
 
+
+class FreeImageUiTests(unittest.TestCase):
+    def test_free_image_status_does_not_mark_gpu_pending(self) -> None:
+        self.assertIn("function isFreeImageStatus", INDEX)
+        self.assertIn("免費出圖緊", INDEX)
+        self.assertIn("data.free_image", INDEX)
+        mark = _fn(INDEX, "function markGpuStart", "async function followGpuStart")
+        self.assertIn("isFreeImageStatus", mark)
+        self.assertIn("gpu_fallback", mark)
+        scene = _fn(INDEX, "async function requestScene", "async function requestLook")
+        self.assertIn("if (nsfwOn)", scene)
+        self.assertIn("免費出圖緊", scene)
+        # SFW path without a KEEP portrait still wakes the card.
+        self.assertIn("wake_only", scene)
+        self.assertIn("autoImageOn && (identReady || nsfwOn)", INDEX)
+
+
 class SceneHintPersistenceTests(unittest.TestCase):
     def test_scene_history_item_keeps_hint(self) -> None:
         import sys

@@ -784,8 +784,17 @@
       return copy[key] || "";
     }
 
+    function isFreeImageStatus(data) {
+      if (!data) return false;
+      if (data.gpu_starting || data.gpu_fallback) return false;
+      const provider = String(data.provider || "");
+      const phase = String(data.phase || "");
+      return !!(data.free_image || provider === "pollinations" || provider === "horde" || phase === "free" || phase === "pollinations" || phase === "horde" || phase === "horde_wait");
+    }
+
     function isGpuPending(data) {
       if (!data) return false;
+      if (isFreeImageStatus(data)) return false;
       if (data.gpu_starting || data.pending) return true;
       const st = String(data.status || data.phase || "");
       return st === "queued" || st === "starting" || st === "booting" || st === "running" || st === "generating";
@@ -841,7 +850,10 @@
         gpuStartPending = false;
         return;
       }
-      if (data.gpu_starting || data.pending || data.job_id || isGpuPending(data)) {
+      if (isFreeImageStatus(data) && !data.gpu_fallback) {
+        return;
+      }
+      if (data.gpu_starting || data.gpu_fallback || data.pending || data.job_id || isGpuPending(data)) {
         gpuStartPending = true;
       }
     }
@@ -1560,7 +1572,7 @@
           }
           if (data.story_status) renderLedger(data.story_status);
           if (data.puppet) applyPuppet(data.puppet);
-          if (autoImageOn && identReady) requestScene({ silent: true });
+          if (autoImageOn && (identReady || nsfwOn)) requestScene({ silent: true });
         };
         if (!ct.includes("text/event-stream")) {
           const data = await readJson(r);
@@ -1872,19 +1884,24 @@
       const silent = opts && opts.silent;
       if (busy && !silent) return;
       if (!identReady) {
-        identPromptSticky = true;
-        identBanner.hidden = false;
-        identBanner.textContent = "顯示卡會喺背景開。請先撳「生成樣貌」或「上傳樣貌」，先可以出「呢個場面」。";
-        gpuStartPending = true;
-        if (statusline && !busy) statusline.textContent = "顯示卡開緊……";
-        (async () => {
-          try {
-            await reloginIfNeeded();
-            const { data } = await postJson("/api/image", { wake_only: true });
-            await followGpuStart(data);
-          } catch (e) { /* banner already tells the next step */ }
-        })();
-        return;
+        if (nsfwOn) {
+          // NSFW stills try free public APIs with the locked cafe look first.
+          // Do not wake a display card just because no KEEP portrait exists yet.
+        } else {
+          identPromptSticky = true;
+          identBanner.hidden = false;
+          identBanner.textContent = "顯示卡會喺背景開。請先撳「生成樣貌」或「上傳樣貌」，先可以出「呢個場面」。";
+          gpuStartPending = true;
+          if (statusline && !busy) statusline.textContent = "顯示卡開緊……";
+          (async () => {
+            try {
+              await reloginIfNeeded();
+              const { data } = await postJson("/api/image", { wake_only: true });
+              await followGpuStart(data);
+            } catch (e) { /* banner already tells the next step */ }
+          })();
+          return;
+        }
       }
       const hint = (opts && Object.prototype.hasOwnProperty.call(opts, "hint"))
         ? String(opts.hint || "").trim()
@@ -1898,7 +1915,7 @@
       thinking.textContent = "正在為呢一幕出圖…";
       log.appendChild(thinking);
       scrollToLatest();
-      statusline.textContent = "出圖中…";
+      statusline.textContent = nsfwOn ? "免費出圖緊……" : "出圖中…";
       try {
         await reloginIfNeeded();
         let { r, data } = await postJson("/api/image", { hint: hint });
