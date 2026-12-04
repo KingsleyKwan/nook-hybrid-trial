@@ -13,16 +13,16 @@
 
 ## 已知狀態 / Current State
 
-截至 2026-12-04 約 15:25（香港時間，Asia/Hong_Kong）。
+截至 2026-12-05 約 01:23（香港時間，Asia/Hong_Kong）。
 
 ### 一眼看清
 
 | 項目 | 狀態 |
 | --- | --- |
-| GitHub `main`（撰寫時） | `[antigravity]` 統一模式大廳（角色陪伴／故事模式／解謎模式）、解謎現場搜查、同非阻塞「邊出文邊出圖」升級（父 commit `76095e1`） |
+| GitHub `main`（撰寫時） | `[antigravity]` `bee076c` 統一模式大廳、故事互動分支、解謎現場搜查同非阻塞邊出文邊出圖升級（本次部署紀錄 commit 在其上） |
 | 唯一主卡 | Runpod A40 pod `c7bc4h867c1x1q`（2026-11-26 建立，掛住網路磁碟 `caibw5rf7f`），停機 |
-| 線上試驗 Worker | `hybrid-ui` **v22**（version id `7a329474-bc89-42ef-abe3-831a63c31792`），2026-12-04 15:23 香港時間，100% 流量（程式內容為 `32f07c6`） |
-| 只在程式碼、未部署的功能 | **有（本次 `[antigravity]` 升級，未部署 Worker）**：Owner 統一模式大廳（`POST /api/mode`、`nook_owner_mode` cookie，支援角色陪伴／故事模式／解謎模式切換，Demo PIN 維持鎖定 403 隔離）、故事模式章節進度條＋`<nook_choices>` 互動分支選項、解謎模式分幕現場搜查熱點（`POST /api/case/inspect`）＋線索進度條＋發現線索提示＋推論線索引導＋破案評分卡、以及非阻塞「邊寫邊畫」出圖 shimmer 卡與即時繪圖狀態標記。已用 `node worker/bundle-static-assets.mjs` 重新打包 `worker/static-assets.js`；測試：Worker 84 通過、Python `hybrid-ui` 新增 6 項全部通過（現有 100/101，缺 untracked `.bak` 檔不變）、巡查 5 通過。 |
+| 線上試驗 Worker | `hybrid-ui` **v23**（version id `24b3f4ee-85fc-4f4c-b1a0-03e59113f8ce`），2026-12-05 01:22 香港時間，100% 流量，content-only PUT；程式內容為 `bee076c`（esbuild 單一 `worker.js` 模組，與 v21／v22 同一打包方式） |
+| 只在程式碼、未部署的功能 | **沒有**：`[antigravity]` `bee076c` 升級已於 2026-12-05 01:22 香港時間部署為 v23。內容：Owner 統一模式大廳（`POST /api/mode`、`nook_owner_mode` cookie，支援角色陪伴／故事模式／解謎模式切換，Demo PIN 維持鎖定 403 隔離）、故事模式章節進度條＋`<nook_choices>` 互動分支選項、解謎模式分幕現場搜查熱點（`POST /api/case/inspect`）＋線索進度條＋發現線索提示＋推論線索引導＋破案評分卡、以及非阻塞「邊寫邊畫」出圖 shimmer 卡與即時繪圖狀態標記。已用 `node worker/bundle-static-assets.mjs` 重新打包 `worker/static-assets.js`；測試：Worker 84 通過、Python `hybrid-ui` 新增 6 項全部通過（現有 100/101，缺 untracked `.bak` 檔不變）、巡查 5 通過。線上程式內容含 `/api/mode`、`/api/case/inspect`、`nook_choices` 標記 |
 | 網路磁碟 | `caibw5rf7f`（`similar_red_grouse`，40GB，鎖定 CA-MTL-1），保留 |
 | 流浪卡 | A5000 `hupmwssi0x66u7`（`bitter_pink_gull`），永不啟動 |
 | 正式版 Nook | 1.0.1，不動 |
@@ -63,6 +63,7 @@
 - 綁定：倉庫內 `worker/wrangler.jsonc` 的 `RUNPOD_POD_ID` 已在 `893f85e` 改為 `c7bc4h867c1x1q`。**線上 Worker 的 `RUNPOD_POD_ID` 已在 2026-12-04 15:23 香港時間以 settings PATCH 改為主卡 `c7bc4h867c1x1q`**（Kingsley 確認後執行）。新程式會先列出 pod 並啟動主卡，所以不依賴這個值。如要更改線上綁定，只做「只改設定」的變更，絕不可用會清掉綁定的整份 script PUT。
 - 舊說明已更新：`worker/GPU_POLICY.md`、`worker/README.md`、`image-gen/RUNBOOK.md`、`box/jupyter_pod.py` 的預設值已改為主卡 `c7bc4h867c1x1q`。`worker/gpu-policy.test.js` 仍故意用舊 ID 作 `preferredId`，驗證即使偏好 ID 已不存在也只會 resume 主卡。
 - **線上綁定已更新（2026-12-04 15:23 香港時間）**：`PATCH /accounts/.../workers/scripts/hybrid-ui/settings`，multipart `settings` = `{ bindings: [ {type:"inherit", name:"IDLE_MS"}, {type:"inherit", name:"ORIGIN"}, {type:"inherit", name:"UPDATE_KEY"}, {type:"inherit", name:"XAI_API_KEY"}, {type:"plain_text", name:"RUNPOD_POD_ID", text:"c7bc4h867c1x1q"} ] }`。這個 PATCH 的回應只列出 `RUNPOD_POD_ID`，但之後 GET settings 與 secrets 列表確認其他綁定仍在（只列名稱）：KV `ORIGIN`（`cced3107b93544668e395675365903a4`）、`IDLE_MS`=`300000`、秘密 `UPDATE_KEY`、`XAI_API_KEY`；cron `* * * * *`。PATCH 會即時建立並部署新版本（v22），它沿用最新上傳的程式（v21，即三項小修補），沒有回到 v20。
+- **v23 部署後綁定檢查（2026-12-05 01:23 香港時間，只讀）**：content-only PUT 沒有改任何設定。綁定仍在（只列名稱）：KV `ORIGIN`（`cced3107b93544668e395675365903a4`）、`IDLE_MS`=`300000`、`RUNPOD_POD_ID`=`c7bc4h867c1x1q`、秘密 `UPDATE_KEY`、`XAI_API_KEY`；cron `* * * * *`。
 - **部署打包方式**：content-only PUT 今次上傳的是用 esbuild 把 `worker.js` 及其本機模組（包括新增的 `story-status.js`）打包成**單一** `worker.js` 模組（`metadata.main_module = "worker.js"`）。之前 v20 是 8 個模組。兩者行為相同；之後 content-only 部署可沿用單一打包，或逐個上傳全部模組，但不要漏掉新模組。
 
 ### 花費巡查（box）
