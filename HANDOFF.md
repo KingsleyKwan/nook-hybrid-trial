@@ -13,16 +13,16 @@
 
 ## 已知狀態 / Current State
 
-截至 2026-12-05 約 01:23（香港時間，Asia/Hong_Kong）。
+截至 2026-12-05 約 09:42（香港時間，Asia/Hong_Kong）。
 
 ### 一眼看清
 
 | 項目 | 狀態 |
 | --- | --- |
-| GitHub `main`（撰寫時） | `[antigravity]` 修復免費出圖卡死與 Pollinations 503（父 commit `f78a103`） |
+| GitHub `main`（撰寫時） | `[antigravity]` `61d47d2` 修復免費出圖卡死與 Pollinations 503（本次部署紀錄 commit 在其上） |
 | 唯一主卡 | Runpod A40 pod `c7bc4h867c1x1q`（2026-11-26 建立，掛住網路磁碟 `caibw5rf7f`），停機 |
-| 線上試驗 Worker | `hybrid-ui` **v23**（version id `24b3f4ee-85fc-4f4c-b1a0-03e59113f8ce`），2026-12-05 01:22 香港時間，100% 流量，content-only PUT（程式內容為 `bee076c`） |
-| 只在程式碼、未部署的功能 | **有（本次 `[antigravity]` 出圖修復，未部署 Worker）**：① `worker/free-image.js` 新增精簡 `buildPollinationsPrompt`（≤420 字元），修復原 1,218 字元長 URL 導致 Pollinations 回傳 HTTP 503（實測已回復 ~4.4 秒 200 JPEG）；② AI Horde 匿名排隊 `wait_time > 180s` 時立即 fail-fast（`queue_too_long`），並縮短逾時（Pollinations 18s、Horde 16s）與 `freeLockUntil`（25s），避免 Cloudflare Worker `ctx.waitUntil` 逾時中斷令出圖卡死；③ `allowGpuWake: false` 輪詢失敗時明確回報錯誤而唔再假裝「顯示卡開緊」卡死，並於前端失敗氣泡加一鍵「再畫呢幕」重試同自動帶入最新劇情提示。已重打包 `worker/static-assets.js`；測試：Worker 85 通過。 |
+| 線上試驗 Worker | `hybrid-ui` **v24**（version id `a22855fe-772d-4238-a014-17cb99210f27`），2026-12-05 09:42 香港時間，100% 流量，content-only PUT；程式內容為 `61d47d2`（esbuild 單一 `worker.js` 模組，與 v21–v23 同一打包方式） |
+| 只在程式碼、未部署的功能 | **沒有**：`[antigravity]` `61d47d2` 出圖修復已於 2026-12-05 09:42 香港時間部署為 v24。① `worker/free-image.js` 新增精簡 `buildPollinationsPrompt`（≤420 字元），修復原 1,218 字元長 URL 導致 Pollinations 回傳 HTTP 503（實測已回復 ~4.4 秒 200 JPEG）；② AI Horde 匿名排隊 `wait_time > 180s` 時立即 fail-fast（`queue_too_long`），並縮短逾時（Pollinations 18s、Horde 16s）與 `freeLockUntil`（25s），避免 Cloudflare Worker `ctx.waitUntil` 逾時中斷令出圖卡死；③ `allowGpuWake: false` 輪詢失敗時明確回報錯誤而唔再假裝「顯示卡開緊」卡死，並於前端失敗氣泡加一鍵「再畫呢幕」重試同自動帶入最新劇情提示。已重打包 `worker/static-assets.js`；測試：Worker 85 通過。 線上程式內容含 `buildPollinationsPrompt` 標記 |
 | 網路磁碟 | `caibw5rf7f`（`similar_red_grouse`，40GB，鎖定 CA-MTL-1），保留 |
 | 流浪卡 | A5000 `hupmwssi0x66u7`（`bitter_pink_gull`），永不啟動 |
 | 正式版 Nook | 1.0.1，不動 |
@@ -63,6 +63,7 @@
 - 綁定：倉庫內 `worker/wrangler.jsonc` 的 `RUNPOD_POD_ID` 已在 `893f85e` 改為 `c7bc4h867c1x1q`。**線上 Worker 的 `RUNPOD_POD_ID` 已在 2026-12-04 15:23 香港時間以 settings PATCH 改為主卡 `c7bc4h867c1x1q`**（Kingsley 確認後執行）。新程式會先列出 pod 並啟動主卡，所以不依賴這個值。如要更改線上綁定，只做「只改設定」的變更，絕不可用會清掉綁定的整份 script PUT。
 - 舊說明已更新：`worker/GPU_POLICY.md`、`worker/README.md`、`image-gen/RUNBOOK.md`、`box/jupyter_pod.py` 的預設值已改為主卡 `c7bc4h867c1x1q`。`worker/gpu-policy.test.js` 仍故意用舊 ID 作 `preferredId`，驗證即使偏好 ID 已不存在也只會 resume 主卡。
 - **線上綁定已更新（2026-12-04 15:23 香港時間）**：`PATCH /accounts/.../workers/scripts/hybrid-ui/settings`，multipart `settings` = `{ bindings: [ {type:"inherit", name:"IDLE_MS"}, {type:"inherit", name:"ORIGIN"}, {type:"inherit", name:"UPDATE_KEY"}, {type:"inherit", name:"XAI_API_KEY"}, {type:"plain_text", name:"RUNPOD_POD_ID", text:"c7bc4h867c1x1q"} ] }`。這個 PATCH 的回應只列出 `RUNPOD_POD_ID`，但之後 GET settings 與 secrets 列表確認其他綁定仍在（只列名稱）：KV `ORIGIN`（`cced3107b93544668e395675365903a4`）、`IDLE_MS`=`300000`、秘密 `UPDATE_KEY`、`XAI_API_KEY`；cron `* * * * *`。PATCH 會即時建立並部署新版本（v22），它沿用最新上傳的程式（v21，即三項小修補），沒有回到 v20。
+- **v24 部署後綁定檢查（2026-12-05 09:42 香港時間，只讀）**：content-only PUT 沒有改任何設定。綁定仍在（只列名稱）：KV `ORIGIN`（`cced3107b93544668e395675365903a4`）、`IDLE_MS`=`300000`、`RUNPOD_POD_ID`=`c7bc4h867c1x1q`、秘密 `UPDATE_KEY`、`XAI_API_KEY`；cron `* * * * *`。
 - **v23 部署後綁定檢查（2026-12-05 01:23 香港時間，只讀）**：content-only PUT 沒有改任何設定。綁定仍在（只列名稱）：KV `ORIGIN`（`cced3107b93544668e395675365903a4`）、`IDLE_MS`=`300000`、`RUNPOD_POD_ID`=`c7bc4h867c1x1q`、秘密 `UPDATE_KEY`、`XAI_API_KEY`；cron `* * * * *`。
 - **部署打包方式**：content-only PUT 今次上傳的是用 esbuild 把 `worker.js` 及其本機模組（包括新增的 `story-status.js`）打包成**單一** `worker.js` 模組（`metadata.main_module = "worker.js"`）。之前 v20 是 8 個模組。兩者行為相同；之後 content-only 部署可沿用單一打包，或逐個上傳全部模組，但不要漏掉新模組。
 
@@ -97,6 +98,7 @@
 - 不會使用免費無審查 API 的情況：SFW／NSFW 關閉、Demo PIN／`/case`、兒童或青少年、純 Grok 文字對話、`wake_only`。
 - 免費路徑是文字出圖（txt2img），使用咖啡店樣貌的文字鎖定；人物一致性可能比卡上的 img2img 弱。KEEP 肖像可能存在 Worker KV，稍後未必在 pod 上。
 - 已知剩餘風險：Pollinations 可能回 503；AI Horde 匿名排隊可能超過 90 秒；提示詞會送到第三方伺服器；GPU 回退路徑未做線上試煙（除非 Kingsley 要求，不要只為測試而開卡）。
+- **Pollinations 匿名冷卻（Kingsley 提示，2026-12-05）**：免費匿名模式同一個 IP 每 45 秒一張。若連續兩句傾得太密撞到冷卻，或同一節點撞 402，等幾十秒再撳氣泡下面嘅「再畫呢幕」就會即出。之後若想喺免費路線完全唔受 45 秒限制，可考慮申請免費 Pollinations API key 放落 Worker secret；**而家未申請、未加 secret、未改設定**。
 
 ### 本次三項小修補（`32f07c6`，已部署為 v21／v22）
 
@@ -122,11 +124,12 @@
 2. **不要依賴過時的 `RUNPOD_POD_ID`。** 建立 pod 前一定先 List Pods。
 3. **工作輪詢不等於開卡請求。** 可以保留 `/api/jobs/` 輪詢，但 `GET /api/jobs/:id` 與 `GET /api/image/jobs/:id` 本身絕不可呼叫 `requestGpuWake`（本次已在程式層面擋住，不只靠 180 秒鎖）。已有開卡請求進行中、或免費出圖路徑進行中時，也不要再開新卡。
 4. **巡查沒有權限讀日誌時，不可無限期放行，也不可因此甚麼都不做。** 當時巡查看不到近期日誌，就選擇先問，結果五張重複卡多開了約 73 分鐘。現在規則：讀不到日誌套用 35 分鐘盲測上限，超時即 Stop 並通知；同類卡同時開多過 1 張，無論能否讀日誌都立即停多餘的（只 Stop，不 Terminate）。
-5. **工具目錄不是出圖工具。** https://paipiange.github.io/uncensored-nsfw-ai-zh/ 只是目錄；我們從中選用 Pollinations 再 AI Horde，而不是接入目錄本身。
-6. **不要 force-push 本倉庫的歷史。** 本地 `main` 與 `origin/main` 曾經分叉。
-7. **不要把 `$file:` 佔位或秘密提交進 git**（倉庫早期曾有誤存路徑佔位的 commit）。不要把箱內的 `XAI_API_KEY` 複製到 Worker。
-8. **廣東話用字是關鍵。** 從原始檔案複製，不要憑記憶重打。
-9. **不要用舊存檔覆寫現時的 `history.json`；不要用官方試煙肖像覆寫咖啡店樣貌鎖定。**
+5. **Pollinations 匿名有 45 秒／IP 冷卻。** 連續兩輪出圖太密會撞冷卻或 402；等幾十秒再撳「再畫呢幕」通常即出。可選未來方案：免費 API key 放 Worker secret（未做）。
+6. **工具目錄不是出圖工具。** https://paipiange.github.io/uncensored-nsfw-ai-zh/ 只是目錄；我們從中選用 Pollinations 再 AI Horde，而不是接入目錄本身。
+7. **不要 force-push 本倉庫的歷史。** 本地 `main` 與 `origin/main` 曾經分叉。
+8. **不要把 `$file:` 佔位或秘密提交進 git**（倉庫早期曾有誤存路徑佔位的 commit）。不要把箱內的 `XAI_API_KEY` 複製到 Worker。
+9. **廣東話用字是關鍵。** 從原始檔案複製，不要憑記憶重打。
+10. **不要用舊存檔覆寫現時的 `history.json`；不要用官方試煙肖像覆寫咖啡店樣貌鎖定。**
 
 ## 待辦清單 / Next Actions
 
